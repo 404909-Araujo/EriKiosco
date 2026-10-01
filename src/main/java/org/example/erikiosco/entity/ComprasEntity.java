@@ -1,13 +1,18 @@
 package org.example.erikiosco.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
-@Data
+@Getter
+@Setter
 @Entity
-@Table(name = "Compras")
+@Table(name = "Compras", indexes = @Index(name = "ix_compras_fecha", columnList = "fecha"))
 public class ComprasEntity {
 
     @Id
@@ -18,17 +23,26 @@ public class ComprasEntity {
     @Column(name="fecha", nullable=false)
     private LocalDateTime fecha;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="id_proveedor", nullable=false)
     private ProveedoresEntity proveedor;
 
-    @Column(name="total", nullable=false)
-    private Double total;
+    @Column(name="total", nullable=false, precision = 12, scale = 2)
+    private BigDecimal total;
 
     @Column(name="activo", nullable = false)
     private Boolean activo = true;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario", nullable = false)
     private UsuariosEntity usuario;
+
+    // los detalles se guardan junto con la compra
+    @OneToMany(mappedBy = "compra", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<DetalleComprasEntity> detalles = new ArrayList<>();
+
+    public void agregarDetalle(DetalleComprasEntity detalle) {
+        detalle.setCompra(this);
+        detalles.add(detalle);
+    }
 }

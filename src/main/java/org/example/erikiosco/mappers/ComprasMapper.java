@@ -1,10 +1,12 @@
 package org.example.erikiosco.mappers;
 
 import org.example.erikiosco.DTO.ComprasDto;
+import org.example.erikiosco.DTO.DetalleDto;
 import org.example.erikiosco.entity.ComprasEntity;
+import org.example.erikiosco.entity.DetalleComprasEntity;
 import org.springframework.stereotype.Component;
 
-import java.security.PublicKey;
+import java.math.RoundingMode;
 
 @Component
 public class ComprasMapper {
@@ -14,20 +16,21 @@ public class ComprasMapper {
         dto.setFecha(comprasEntity.getFecha());
         dto.setTotal(comprasEntity.getTotal());
         dto.setProveedorId(comprasEntity.getProveedor().getId());
-        dto.setActivo(comprasEntity.getActivo());
+        dto.setProveedorNombre(comprasEntity.getProveedor().getNombre());
         dto.setUsuarioId(comprasEntity.getUsuario().getId());
+        dto.setUsuarioNombre(comprasEntity.getUsuario().getNombre());
+        dto.setActivo(comprasEntity.getActivo());
+        dto.setItems(comprasEntity.getDetalles().stream().map(this::toDTO).toList());
         return dto;
     }
-    public static ComprasEntity toEntity(ComprasDto dto) {
-        if (dto == null) {
-            return null;
-        }
-        ComprasEntity entity = new ComprasEntity();
-        entity.setId(dto.getId());
-        entity.setFecha(dto.getFecha());
-        entity.setTotal(dto.getTotal());
-        entity.setProveedor(dto.getProveedorId());
-        entity.setActivo(dto.getActivo());
 
+    private DetalleDto toDTO(DetalleComprasEntity detalle) {
+        DetalleDto dto = new DetalleDto();
+        dto.setProductoId(detalle.getProducto().getId());
+        dto.setProductoNombre(detalle.getProducto().getNombre());
+        dto.setCantidad(detalle.getCantidad());
+        dto.setPrecioUnitario(detalle.getPrecioUnitario());
+        dto.setSubtotal(detalle.getPrecioUnitario().multiply(detalle.getCantidad()).setScale(2, RoundingMode.HALF_UP));
+        return dto;
     }
 }

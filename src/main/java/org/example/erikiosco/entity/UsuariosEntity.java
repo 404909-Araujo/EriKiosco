@@ -1,11 +1,11 @@
 package org.example.erikiosco.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-import java.util.List;
-
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name="Usuarios")
 public class UsuariosEntity {
@@ -20,16 +20,11 @@ public class UsuariosEntity {
     @Column(name="rol", nullable=false, length=60)
     private String rol;
 
+    // guarda el hash BCrypt (60 caracteres), nunca la contraseña en texto plano
     @Column(name="contraseña", nullable=false, length=60)
     private String contrasena;
 
     @Column(name="activo", nullable = false)
-    private Boolean activo;
-
-    @OneToMany(mappedBy = "usuario")
-    private List<VentasEntity> ventas;
-
-    @OneToMany(mappedBy = "usuario")
-    private List<ComprasEntity> compras;
+    private Boolean activo = true;
 
 }

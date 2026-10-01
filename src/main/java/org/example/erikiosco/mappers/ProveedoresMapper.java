@@ -16,16 +16,4 @@ public class ProveedoresMapper {
         dto.setActivo(entity.getActivo());
         return dto;
     }
-    public static ProveedoresEntity toEntity(ProveedoresDto dto) {
-        if (dto == null) return null;
-
-        ProveedoresEntity entity = new ProveedoresEntity();
-        entity.setId(dto.getId());
-        entity.setNombre(dto.getNombre());
-        entity.setEmail(dto.getEmail());
-        entity.setTelefono(dto.getTelefono());
-        entity.setDireccion(dto.getDireccion());
-        entity.setActivo(dto.getActivo() != null ? dto.getActivo() : true);
-        return entity;
-    }
 }

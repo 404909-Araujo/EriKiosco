@@ -1,16 +1,18 @@
 package org.example.erikiosco.services;
 
+import org.example.erikiosco.DTO.VentaRequestDto;
 import org.example.erikiosco.DTO.VentasDto;
-import org.example.erikiosco.entity.VentasEntity;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 
 public interface VentasService {
-    Optional<VentasDto> findById(Long id);
     List<VentasDto> findAll();
-    VentasDto create(VentasDto ventasDto);
-    VentasDto update(Long id, VentasDto ventasDto);
-    void delete(Long id);
+    VentasDto findById(Long id);
+    List<VentasDto> findByFecha(LocalDate fecha);
+    /** Registra la venta, descuenta el stock y calcula el total con los precios actuales. */
+    VentasDto create(VentaRequestDto venta);
+    /** Anula la venta y devuelve el stock de sus productos. */
+    VentasDto anular(Long id);
 }

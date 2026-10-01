@@ -14,11 +14,9 @@ public class ProductosMapper {
         dto.setCategoria(entity.getCategoria());
         dto.setPrecio(entity.getPrecio());
         dto.setStockActual(entity.getStockActual());
+        dto.setStockMinimo(entity.getStockMinimo());
         dto.setActivo(entity.getActivo());
         dto.setIdProveedor(entity.getProveedor().getId());
         return dto;
     }
-
-
-
 }

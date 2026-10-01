@@ -1,6 +1,8 @@
 package org.example.erikiosco.mappers;
 
+import org.example.erikiosco.DTO.DetalleDto;
 import org.example.erikiosco.DTO.VentasDto;
+import org.example.erikiosco.entity.DetalleVentasEntity;
 import org.example.erikiosco.entity.VentasEntity;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +16,18 @@ public class VentasMapper {
         dto.setMetodoPago(entity.getMetodoPago());
         dto.setActivo(entity.getActivo());
         dto.setUsuarioId(entity.getUsuario().getId());
+        dto.setUsuarioNombre(entity.getUsuario().getNombre());
+        dto.setItems(entity.getDetalles().stream().map(this::toDTO).toList());
+        return dto;
+    }
+
+    private DetalleDto toDTO(DetalleVentasEntity detalle) {
+        DetalleDto dto = new DetalleDto();
+        dto.setProductoId(detalle.getProducto().getId());
+        dto.setProductoNombre(detalle.getProducto().getNombre());
+        dto.setCantidad(detalle.getCantidad());
+        dto.setPrecioUnitario(detalle.getPrecioUnitario());
+        dto.setSubtotal(detalle.getTotal());
         return dto;
     }
 }

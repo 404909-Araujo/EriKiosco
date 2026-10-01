@@ -1,114 +1,75 @@
 package org.example.erikiosco.services.impl;
 
+import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.ProveedoresDto;
 import org.example.erikiosco.entity.ProveedoresEntity;
+import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.mappers.ProveedoresMapper;
 import org.example.erikiosco.repository.ProveedoresRepository;
 import org.example.erikiosco.services.ProveedoresServices;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class ProveedoresServiceImpl implements ProveedoresServices {
 
-    @Autowired
-    private ProveedoresRepository proveedoresRepository;
-
-    @Autowired
-    private ProveedoresMapper proveedoresMappers;
-
+    private final ProveedoresRepository proveedoresRepository;
+    private final ProveedoresMapper proveedoresMappers;
 
     @Override
-    public Optional<ProveedoresDto> findById(Long id) {
-        return proveedoresRepository.findById(id)
-                .map(proveedoresMappers::toDTO);
+    @Transactional(readOnly = true)
+    public ProveedoresDto findById(Long id) {
+        return proveedoresMappers.toDTO(buscarProveedor(id));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProveedoresDto> findAll() {
         return proveedoresRepository.findAll().stream()
                 .map(proveedoresMappers::toDTO).toList();
-                /*los mapeos se pueden hacer con ModelMapper pero no puedo meter la dependecia, tambien se podrian hacer a mano asi:
-                .map( e -> {
-                    ProveedoresDto proveedoresDto = new ProveedoresDto();
-                    proveedoresDto.setId(e.getId());
-                    proveedoresDto.setNombre(e.getNombre());
-                    proveedoresDto.setTelefono(e.getTelefono());
-                    proveedoresDto.setEmail(e.getEmail());
-                    proveedoresDto.setDireccion(e.getDireccion());
-                    proveedoresDto.setActivo(e.getActivo());
-                    return proveedoresDto;
-                }).toList();*/
     }
 
     @Override
+    @Transactional
     public ProveedoresDto create(ProveedoresDto proveedorDto) {
-
-        //asi se haria con el mapper que hice
-        // ProveedoresEntity p = proveedoresMapper.toEntity(proveedorDto);
-
         ProveedoresEntity p = new ProveedoresEntity();
-        p.setNombre(proveedorDto.getNombre());
-        p.setTelefono(proveedorDto.getTelefono());
-        p.setEmail(proveedorDto.getEmail());
-        p.setDireccion(proveedorDto.getDireccion());
-        p.setActivo(proveedorDto.getActivo());
-
-        ProveedoresEntity guardado = proveedoresRepository.save(p);
-
-        //asi tambien seria con el mapper
-        // return proveedoresMapper.toDTO(guardado);
-
-        ProveedoresDto r = new ProveedoresDto();
-        r.setId(guardado.getId());
-        r.setNombre(guardado.getNombre());
-        r.setTelefono(guardado.getTelefono());
-        r.setEmail(guardado.getEmail());
-        r.setDireccion(guardado.getDireccion());
-        r.setActivo(guardado.getActivo());
-
-        return r;
+        p.setActivo(true);
+        copiarDatos(proveedorDto, p);
+        return proveedoresMappers.toDTO(proveedoresRepository.save(p));
     }
 
     @Override
+    @Transactional
     public ProveedoresDto update(Long id, ProveedoresDto proveedorDto) {
-        Optional<ProveedoresEntity> p = proveedoresRepository.findById(id);
-        if(p.isEmpty())return null;
-        ProveedoresEntity prove= p.get();
-        prove.setNombre(proveedorDto.getNombre());
-        prove.setTelefono(proveedorDto.getTelefono());
-        prove.setEmail(proveedorDto.getEmail());
-        prove.setDireccion(proveedorDto.getDireccion());
-        prove.setActivo(proveedorDto.getActivo());
-
-        ProveedoresEntity guardado = proveedoresRepository.save(prove);
-
-        return proveedoresMappers.toDTO(guardado);
+        ProveedoresEntity p = buscarProveedor(id);
+        copiarDatos(proveedorDto, p);
+        return proveedoresMappers.toDTO(p);
     }
 
     @Override
-    public boolean desactivarProveedor(Long id) {
-        Optional<ProveedoresEntity> p = proveedoresRepository.findById(id);
-        if(p.isEmpty()) return false;
-
-        ProveedoresEntity pD = p.get();
-        pD.setActivo(false);
-        proveedoresRepository.save(pD);
-        return true;
-
+    @Transactional
+    public void desactivarProveedor(Long id) {
+        buscarProveedor(id).setActivo(false);
     }
 
     @Override
-    public boolean activarProveedor(Long id) {
-        Optional<ProveedoresEntity> p = proveedoresRepository.findById(id);
-        if(p.isEmpty()) return false;
+    @Transactional
+    public void activarProveedor(Long id) {
+        buscarProveedor(id).setActivo(true);
+    }
 
-        ProveedoresEntity pA = p.get();
-        pA.setActivo(true);
-        proveedoresRepository.save(pA);
-        return true;
+    private void copiarDatos(ProveedoresDto dto, ProveedoresEntity p) {
+        p.setNombre(dto.getNombre().trim());
+        p.setTelefono(dto.getTelefono().trim());
+        p.setEmail(dto.getEmail().trim());
+        p.setDireccion(dto.getDireccion());
+    }
+
+    private ProveedoresEntity buscarProveedor(Long id) {
+        return proveedoresRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("No existe el proveedor " + id));
     }
 }

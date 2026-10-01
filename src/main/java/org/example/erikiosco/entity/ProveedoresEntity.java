@@ -1,9 +1,11 @@
 package org.example.erikiosco.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "Proveedores")
 public class ProveedoresEntity {

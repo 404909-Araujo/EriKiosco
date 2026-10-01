@@ -1,85 +1,120 @@
 package org.example.erikiosco.services.impl;
 
+import lombok.RequiredArgsConstructor;
+import org.example.erikiosco.DTO.VentaRequestDto;
 import org.example.erikiosco.DTO.VentasDto;
+import org.example.erikiosco.entity.DetalleVentasEntity;
+import org.example.erikiosco.entity.ProductoEntity;
 import org.example.erikiosco.entity.UsuariosEntity;
 import org.example.erikiosco.entity.VentasEntity;
+import org.example.erikiosco.exception.BusinessException;
+import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.mappers.VentasMapper;
+import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.repository.VentasRepository;
 import org.example.erikiosco.services.VentasService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class VentasServiceImpl implements VentasService {
 
-
-    @Autowired
-    private VentasRepository ventasRepository;
-
-    @Autowired
-    private UsuariosRepository usuariosRepository;
-
-    @Autowired
-    private VentasMapper ventasMapper;
+    private final VentasRepository ventasRepository;
+    private final UsuariosRepository usuariosRepository;
+    private final ProductosRepository productosRepository;
+    private final VentasMapper ventasMapper;
 
     @Override
-    public Optional<VentasDto> findById(Long id) {
-        return ventasRepository.findById(id).map(ventasMapper::toDTO);
-    }
-
-    @Override
+    @Transactional(readOnly = true)
     public List<VentasDto> findAll() {
-        return ventasRepository.findAll().stream().map(ventasMapper::toDTO).toList();
+        return ventasRepository.findByActivoTrueOrderByFechaDesc().stream().map(ventasMapper::toDTO).toList();
     }
 
     @Override
-    public VentasDto create(VentasDto ventasDto) {
-
-        UsuariosEntity U = usuariosRepository.findById(ventasDto.getUsuarioId()).orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
-
-        VentasEntity v = new VentasEntity();
-        v.setFecha(ventasDto.getFecha());
-        v.setTotal(ventasDto.getTotal());
-        v.setMetodoPago(ventasDto.getMetodoPago());
-        v.setUsuario(U);
-
-        VentasEntity s = ventasRepository.save(v);
-
-        VentasDto vd = new VentasDto();
-        vd.setId(s.getId());
-        vd.setFecha(s.getFecha());
-        vd.setTotal(s.getTotal());
-        vd.setMetodoPago(s.getMetodoPago());
-        vd.setUsuarioId(s.getUsuario().getId());
-        return vd;
+    @Transactional(readOnly = true)
+    public VentasDto findById(Long id) {
+        return ventasMapper.toDTO(buscarVenta(id));
     }
 
     @Override
-    public VentasDto update(Long id, VentasDto ventasDto) {
-        Optional<VentasEntity> ventas = ventasRepository.findById(id);
-        if (ventas.isEmpty()) {
-            return null;
+    @Transactional(readOnly = true)
+    public List<VentasDto> findByFecha(LocalDate fecha) {
+        return ventasRepository.findActivasEntre(fecha.atStartOfDay(), fecha.plusDays(1).atStartOfDay())
+                .stream().map(ventasMapper::toDTO).toList();
+    }
+
+    @Override
+    @Transactional
+    public VentasDto create(VentaRequestDto request) {
+        UsuariosEntity usuario = usuariosRepository.findById(request.getUsuarioId())
+                .orElseThrow(() -> new NotFoundException("No existe el usuario " + request.getUsuarioId()));
+        if (!usuario.getActivo()) {
+            throw new BusinessException("El usuario " + usuario.getNombre() + " está inactivo");
         }
 
-        UsuariosEntity U = usuariosRepository.findById(ventasDto.getUsuarioId()).orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+        VentasEntity venta = new VentasEntity();
+        venta.setFecha(LocalDateTime.now());
+        venta.setMetodoPago(request.getMetodoPago().trim());
+        venta.setUsuario(usuario);
+        venta.setActivo(true);
 
-        VentasEntity ventasEntity = ventas.get();
-        ventasEntity.setFecha(ventasDto.getFecha());
-        ventasEntity.setTotal(ventasDto.getTotal());
-        ventasEntity.setMetodoPago(ventasDto.getMetodoPago());
-        ventasEntity.setUsuario(U);
+        BigDecimal total = BigDecimal.ZERO;
+        for (VentaRequestDto.Item item : request.getItems()) {
+            ProductoEntity producto = productosRepository.findByIdParaActualizarStock(item.getProductoId())
+                    .orElseThrow(() -> new NotFoundException("No existe el producto " + item.getProductoId()));
+            if (!Boolean.TRUE.equals(producto.getActivo())) { // en la BD la columna admite NULL
+                throw new BusinessException("El producto " + producto.getNombre() + " está inactivo");
+            }
+            if (producto.getStockActual().compareTo(item.getCantidad()) < 0) {
+                throw new BusinessException("Stock insuficiente de " + producto.getNombre()
+                        + " (disponible: " + producto.getStockActual().stripTrailingZeros().toPlainString() + ")");
+            }
+            producto.setStockActual(producto.getStockActual().subtract(item.getCantidad()));
 
-        //todo: agegar logica de activacion y desactivacion de producto (avtivo o inactivo)
-        return null;
+            // el precio sale de la BD, no del cliente, y queda congelado en el detalle
+            BigDecimal subtotal = producto.getPrecio().multiply(item.getCantidad()).setScale(2, RoundingMode.HALF_UP);
+            DetalleVentasEntity detalle = new DetalleVentasEntity();
+            detalle.setProducto(producto);
+            detalle.setCantidad(item.getCantidad());
+            detalle.setPrecioUnitario(producto.getPrecio());
+            detalle.setTotal(subtotal);
+            venta.agregarDetalle(detalle);
+
+            total = total.add(subtotal);
+        }
+        venta.setTotal(total);
+
+        return ventasMapper.toDTO(ventasRepository.save(venta));
     }
 
     @Override
-    public void delete(Long id) {
+    @Transactional
+    public VentasDto anular(Long id) {
+        VentasEntity venta = buscarVenta(id);
+        if (!venta.getActivo()) {
+            throw new BusinessException("La venta " + id + " ya está anulada");
+        }
 
+        for (DetalleVentasEntity detalle : venta.getDetalles()) {
+            ProductoEntity producto = productosRepository.findByIdParaActualizarStock(detalle.getProducto().getId())
+                    .orElseThrow(() -> new NotFoundException("No existe el producto " + detalle.getProducto().getId()));
+            producto.setStockActual(producto.getStockActual().add(detalle.getCantidad()));
+        }
+        venta.setActivo(false);
+
+        return ventasMapper.toDTO(venta);
+    }
+
+    private VentasEntity buscarVenta(Long id) {
+        return ventasRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("No existe la venta " + id));
     }
 }

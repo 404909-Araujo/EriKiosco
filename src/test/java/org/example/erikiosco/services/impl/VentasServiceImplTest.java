@@ -1,0 +1,124 @@
+package org.example.erikiosco.services.impl;
+
+import org.example.erikiosco.DTO.VentaRequestDto;
+import org.example.erikiosco.DTO.VentasDto;
+import org.example.erikiosco.entity.ProductoEntity;
+import org.example.erikiosco.entity.UsuariosEntity;
+import org.example.erikiosco.entity.VentasEntity;
+import org.example.erikiosco.exception.BusinessException;
+import org.example.erikiosco.mappers.VentasMapper;
+import org.example.erikiosco.repository.ProductosRepository;
+import org.example.erikiosco.repository.UsuariosRepository;
+import org.example.erikiosco.repository.VentasRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class VentasServiceImplTest {
+
+    private VentasRepository ventasRepository;
+    private UsuariosRepository usuariosRepository;
+    private ProductosRepository productosRepository;
+    private VentasServiceImpl service;
+
+    private UsuariosEntity cajero;
+    private ProductoEntity alfajor;
+
+    @BeforeEach
+    void setUp() {
+        ventasRepository = mock(VentasRepository.class);
+        usuariosRepository = mock(UsuariosRepository.class);
+        productosRepository = mock(ProductosRepository.class);
+        service = new VentasServiceImpl(ventasRepository, usuariosRepository, productosRepository, new VentasMapper());
+
+        cajero = new UsuariosEntity();
+        cajero.setId(1L);
+        cajero.setNombre("eri");
+        cajero.setActivo(true);
+
+        alfajor = new ProductoEntity();
+        alfajor.setId(10L);
+        alfajor.setNombre("Alfajor");
+        alfajor.setPrecio(new BigDecimal("850.00"));
+        alfajor.setStockActual(new BigDecimal("5"));
+        alfajor.setActivo(true);
+
+        when(usuariosRepository.findById(1L)).thenReturn(Optional.of(cajero));
+        when(productosRepository.findByIdParaActualizarStock(10L)).thenReturn(Optional.of(alfajor));
+        when(ventasRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void registrarVenta_descuentaStockYCalculaTotalConPrecioDeLaBD() {
+        VentasDto venta = service.create(pedido(new BigDecimal("3")));
+
+        assertEquals(new BigDecimal("2"), alfajor.getStockActual());
+        assertEquals(new BigDecimal("2550.00"), venta.getTotal());
+        assertEquals(1, venta.getItems().size());
+        assertEquals(new BigDecimal("850.00"), venta.getItems().get(0).getPrecioUnitario());
+        assertTrue(venta.getActivo());
+    }
+
+    @Test
+    void registrarVenta_sinStockSuficiente_falla() {
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(pedido(new BigDecimal("6"))));
+
+        assertTrue(ex.getMessage().contains("Stock insuficiente"));
+        assertEquals(new BigDecimal("5"), alfajor.getStockActual());
+        verify(ventasRepository, never()).save(any());
+    }
+
+    @Test
+    void registrarVenta_conProductoInactivo_falla() {
+        alfajor.setActivo(false);
+
+        assertThrows(BusinessException.class, () -> service.create(pedido(BigDecimal.ONE)));
+    }
+
+    @Test
+    void anularVenta_devuelveElStock() {
+        service.create(pedido(new BigDecimal("3")));
+        VentasEntity guardada = capturarVentaGuardada();
+        when(ventasRepository.findById(99L)).thenReturn(Optional.of(guardada));
+
+        VentasDto anulada = service.anular(99L);
+
+        assertFalse(anulada.getActivo());
+        assertEquals(new BigDecimal("5"), alfajor.getStockActual());
+    }
+
+    @Test
+    void anularVentaYaAnulada_falla() {
+        service.create(pedido(BigDecimal.ONE));
+        VentasEntity guardada = capturarVentaGuardada();
+        guardada.setActivo(false);
+        when(ventasRepository.findById(99L)).thenReturn(Optional.of(guardada));
+
+        assertThrows(BusinessException.class, () -> service.anular(99L));
+    }
+
+    private VentaRequestDto pedido(BigDecimal cantidad) {
+        VentaRequestDto.Item item = new VentaRequestDto.Item();
+        item.setProductoId(10L);
+        item.setCantidad(cantidad);
+
+        VentaRequestDto request = new VentaRequestDto();
+        request.setUsuarioId(1L);
+        request.setMetodoPago("Efectivo");
+        request.setItems(List.of(item));
+        return request;
+    }
+
+    private VentasEntity capturarVentaGuardada() {
+        var captor = org.mockito.ArgumentCaptor.forClass(VentasEntity.class);
+        verify(ventasRepository).save(captor.capture());
+        return captor.getValue();
+    }
+}

@@ -1,12 +1,13 @@
 package org.example.erikiosco.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.util.List;
 
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "Productos")
 public class ProductoEntity {
@@ -31,19 +32,10 @@ public class ProductoEntity {
     @Column(name="stock_minimo",nullable = false,precision = 10, scale = 2)
     private BigDecimal stockMinimo;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="id_proveedor", nullable=false)
     private ProveedoresEntity proveedor;
 
     @Column(name="activo",nullable = false)
-    private Boolean activo;
-
-
-    //por las dudas mas adelante quiera ver esos detalles desde los productos
-    @OneToMany(mappedBy="producto")
-    private List<DetalleVentasEntity> ventasDetalle;
-
-    @OneToMany(mappedBy="producto")
-    private List<DetalleComprasEntity> comprasDetalle;
-
+    private Boolean activo = true;
 }

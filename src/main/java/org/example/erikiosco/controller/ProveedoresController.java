@@ -1,60 +1,51 @@
 package org.example.erikiosco.controller;
 
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.ProveedoresDto;
-import org.example.erikiosco.DTO.UsuariosDto;
 import org.example.erikiosco.services.ProveedoresServices;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/proveedores")
+@RequiredArgsConstructor
 public class ProveedoresController {
 
-    @Autowired
-    private ProveedoresServices proveedoresServices;
+    private final ProveedoresServices proveedoresServices;
 
-    @PostMapping("/registrar")
-    public ResponseEntity<ProveedoresDto> create(@RequestBody ProveedoresDto proveedoresDto) {
-        ProveedoresDto creado = proveedoresServices.create(proveedoresDto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(creado);
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProveedoresDto crear(@Valid @RequestBody ProveedoresDto proveedoresDto) {
+        return proveedoresServices.create(proveedoresDto);
     }
 
-    @GetMapping("/listar")
-    public ResponseEntity<List<ProveedoresDto>> findAll() {
-        List<ProveedoresDto> proveedores = proveedoresServices.findAll();
-        if(proveedores.isEmpty()) return ResponseEntity.noContent().build();
-        return ResponseEntity.ok(proveedores);
+    @GetMapping
+    public List<ProveedoresDto> listar() {
+        return proveedoresServices.findAll();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProveedoresDto> findById(@PathVariable Long id) {
-        Optional<ProveedoresDto> p = proveedoresServices.findById(id);
-        return p.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    public ProveedoresDto obtener(@PathVariable Long id) {
+        return proveedoresServices.findById(id);
     }
 
-    @PutMapping("/actualizar/{id}")
-    public ResponseEntity<ProveedoresDto> actualizar(@PathVariable Long id, @RequestBody ProveedoresDto proveedoresDto) {
-        ProveedoresDto p = proveedoresServices.update(id, proveedoresDto);
-        if(p == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(p);
+    @PutMapping("/{id}")
+    public ProveedoresDto actualizar(@PathVariable Long id, @Valid @RequestBody ProveedoresDto proveedoresDto) {
+        return proveedoresServices.update(id, proveedoresDto);
     }
 
-    @PutMapping("/activar/{id}")
-    public ResponseEntity<Void> activar(@PathVariable Long id) {
-        Boolean act = proveedoresServices.activarProveedor(id);
-        if(!act) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok().build();
+    @PatchMapping("/{id}/activar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void activar(@PathVariable Long id) {
+        proveedoresServices.activarProveedor(id);
     }
 
-    @PutMapping("/desactivar/{id}")
-    public ResponseEntity<Void> desactivar(@PathVariable Long id) {
-        Boolean act = proveedoresServices.desactivarProveedor(id);
-        if(!act) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok().build();
+    @PatchMapping("/{id}/desactivar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void desactivar(@PathVariable Long id) {
+        proveedoresServices.desactivarProveedor(id);
     }
 }
