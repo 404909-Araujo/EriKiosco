@@ -18,13 +18,13 @@ public class ProveedoresEntity {
     @Column(name="nombre", nullable=false, length=60)
     private String nombre;
 
-    @Column(name="telefono", nullable=false, length=20)
+    @Column(name="telefono", length=50)
     private String telefono;
 
-    @Column(name="email", nullable=false, length=60)
+    @Column(name="email", length=50)
     private String email;
 
-    @Column(name="direccion")
+    @Column(name="direccion", length=60)
     private String direccion;
 
     @Column(name="activo", nullable = false)

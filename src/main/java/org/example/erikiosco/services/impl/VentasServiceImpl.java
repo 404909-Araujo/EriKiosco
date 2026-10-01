@@ -83,7 +83,7 @@ public class VentasServiceImpl implements VentasService {
             BigDecimal subtotal = producto.getPrecio().multiply(item.getCantidad()).setScale(2, RoundingMode.HALF_UP);
             DetalleVentasEntity detalle = new DetalleVentasEntity();
             detalle.setProducto(producto);
-            detalle.setCantidad(item.getCantidad());
+            detalle.setCantidad(item.getCantidad().setScale(2, RoundingMode.HALF_UP));
             detalle.setPrecioUnitario(producto.getPrecio());
             detalle.setTotal(subtotal);
             venta.agregarDetalle(detalle);

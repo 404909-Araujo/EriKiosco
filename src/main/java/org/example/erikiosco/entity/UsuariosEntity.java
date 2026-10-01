@@ -17,11 +17,11 @@ public class UsuariosEntity {
     @Column(name="nombre", nullable=false, length=60)
     private String nombre;
 
-    @Column(name="rol", nullable=false, length=60)
+    @Column(name="rol", nullable=false, length=50)
     private String rol;
 
-    // guarda el hash BCrypt (60 caracteres), nunca la contraseña en texto plano
-    @Column(name="contraseña", nullable=false, length=60)
+    // guarda el hash BCrypt, nunca la contraseña en texto plano
+    @Column(name="contraseña", nullable=false, length=200)
     private String contrasena;
 
     @Column(name="activo", nullable = false)

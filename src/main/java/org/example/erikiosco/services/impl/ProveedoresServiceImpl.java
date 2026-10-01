@@ -64,7 +64,7 @@ public class ProveedoresServiceImpl implements ProveedoresServices {
     private void copiarDatos(ProveedoresDto dto, ProveedoresEntity p) {
         p.setNombre(dto.getNombre().trim());
         p.setTelefono(dto.getTelefono().trim());
-        p.setEmail(dto.getEmail().trim());
+        p.setEmail(dto.getEmail() == null ? null : dto.getEmail().trim());
         p.setDireccion(dto.getDireccion());
     }
 

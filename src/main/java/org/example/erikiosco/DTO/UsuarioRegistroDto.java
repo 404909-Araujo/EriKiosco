@@ -11,7 +11,7 @@ public class UsuarioRegistroDto {
     private String nombre;
 
     @NotBlank
-    @Size(max = 60)
+    @Size(max = 50)
     private String rol;
 
     @NotBlank

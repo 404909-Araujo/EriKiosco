@@ -15,7 +15,7 @@ public class UsuariosDto {
     private String nombre;
 
     @NotBlank
-    @Size(max = 60)
+    @Size(max = 50)
     private String rol;
 
     // se cambia con /activar y /desactivar

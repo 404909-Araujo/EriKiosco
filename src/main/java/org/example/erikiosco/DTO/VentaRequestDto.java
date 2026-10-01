@@ -19,7 +19,7 @@ import java.util.List;
 public class VentaRequestDto {
 
     @NotBlank
-    @Size(max = 60)
+    @Size(max = 50)
     private String metodoPago;
 
     @NotNull

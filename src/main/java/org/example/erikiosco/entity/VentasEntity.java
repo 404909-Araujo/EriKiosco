@@ -26,7 +26,7 @@ public class VentasEntity {
     @Column(name="total", nullable=false, precision = 12, scale = 2)
     private BigDecimal total;
 
-    @Column(name="metodo_pago",nullable = false, length = 60)
+    @Column(name="metodo_pago",nullable = false, length = 50)
     private String metodoPago;
 
     @Column(name="activo", nullable = false)

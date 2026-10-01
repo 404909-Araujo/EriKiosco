@@ -16,15 +16,14 @@ public class ProveedoresDto {
     private String nombre;
 
     @NotBlank
-    @Size(max = 20)
+    @Size(max = 50)
     private String telefono;
 
-    @NotBlank
     @Email
-    @Size(max = 60)
+    @Size(max = 50)
     private String email;
 
-    @Size(max = 255)
+    @Size(max = 60)
     private String direccion;
 
     // se cambia con /activar y /desactivar

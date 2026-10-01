@@ -88,8 +88,8 @@ public class ComprasServiceImpl implements ComprasService {
 
             DetalleComprasEntity detalle = new DetalleComprasEntity();
             detalle.setProducto(producto);
-            detalle.setCantidad(item.getCantidad());
-            detalle.setPrecioUnitario(item.getPrecioUnitario());
+            detalle.setCantidad(item.getCantidad().setScale(2, RoundingMode.HALF_UP));
+            detalle.setPrecioUnitario(item.getPrecioUnitario().setScale(2, RoundingMode.HALF_UP));
             compra.agregarDetalle(detalle);
 
             total = total.add(item.getPrecioUnitario().multiply(item.getCantidad()).setScale(2, RoundingMode.HALF_UP));
