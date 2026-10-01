@@ -114,6 +114,36 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- mvn test: solo tests unitarios (no necesitan base de datos) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                        <exclude>**/EriKioscoApplicationTests.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+            <!-- mvn verify: además los de integración, contra la base EriKiosco_test -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <includes>
+                        <include>**/*IT.java</include>
+                        <include>**/EriKioscoApplicationTests.java</include>
+                    </includes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
