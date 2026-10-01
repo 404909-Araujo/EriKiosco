@@ -1,5 +1,6 @@
 package org.example.erikiosco.services;
 
+import org.example.erikiosco.DTO.CambioContrasenaDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
@@ -16,4 +17,8 @@ public interface UsuariosService {
     void desactivarUsuario(Long id);
     void activarUsuario(Long id);
     UsuarioLoginResponseDto login(UsuarioLoginDto loginDto);
+    /** El propio usuario cambia su contraseña: tiene que mandar la actual. */
+    void cambiarContrasena(Long id, CambioContrasenaDto dto);
+    /** Un ADMIN le pone una contraseña nueva a otro usuario (por ejemplo, si se la olvidó). */
+    void resetearContrasena(Long id, CambioContrasenaDto dto);
 }

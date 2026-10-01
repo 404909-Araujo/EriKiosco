@@ -2,6 +2,8 @@ package org.example.erikiosco.DTO;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.example.erikiosco.entity.Rol;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -14,9 +16,8 @@ public class UsuariosDto {
     @Size(max = 60)
     private String nombre;
 
-    @NotBlank
-    @Size(max = 50)
-    private String rol;
+    @NotNull
+    private Rol rol;
 
     // se cambia con /activar y /desactivar
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

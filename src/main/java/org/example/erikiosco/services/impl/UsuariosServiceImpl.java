@@ -1,16 +1,19 @@
 package org.example.erikiosco.services.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.example.erikiosco.DTO.CambioContrasenaDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
 import org.example.erikiosco.DTO.UsuariosDto;
+import org.example.erikiosco.entity.Rol;
 import org.example.erikiosco.entity.UsuariosEntity;
 import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.exception.UnauthorizedException;
 import org.example.erikiosco.mappers.UsuariosMapper;
 import org.example.erikiosco.repository.UsuariosRepository;
+import org.example.erikiosco.security.TokenService;
 import org.example.erikiosco.services.UsuariosService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ public class UsuariosServiceImpl implements UsuariosService {
     private final UsuariosRepository usuariosRepository;
     private final UsuariosMapper usuariosMapper;
     private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
 
     @Override
     @Transactional(readOnly = true)
@@ -52,7 +56,7 @@ public class UsuariosServiceImpl implements UsuariosService {
 
         UsuariosEntity user = new UsuariosEntity();
         user.setNombre(nombre);
-        user.setRol(usuarioDto.getRol().trim());
+        user.setRol(usuarioDto.getRol());
         user.setActivo(true);
         user.setContrasena(passwordEncoder.encode(usuarioDto.getContrasena()));
 
@@ -67,8 +71,11 @@ public class UsuariosServiceImpl implements UsuariosService {
         if (!nombre.equals(user.getNombre()) && usuariosRepository.existsByNombre(nombre)) {
             throw new BusinessException("Ya existe un usuario llamado " + nombre);
         }
+        if (usuarioDto.getRol() != Rol.ADMIN) {
+            verificarQueNoEsElUltimoAdmin(user);
+        }
         user.setNombre(nombre);
-        user.setRol(usuarioDto.getRol().trim());
+        user.setRol(usuarioDto.getRol());
 
         return usuariosMapper.toDTO(user);
     }
@@ -76,7 +83,9 @@ public class UsuariosServiceImpl implements UsuariosService {
     @Override
     @Transactional
     public void desactivarUsuario(Long id) {
-        buscarUsuario(id).setActivo(false);
+        UsuariosEntity user = buscarUsuario(id);
+        verificarQueNoEsElUltimoAdmin(user);
+        user.setActivo(false);
     }
 
     @Override
@@ -98,11 +107,38 @@ public class UsuariosServiceImpl implements UsuariosService {
             throw new UnauthorizedException("El usuario está inactivo");
         }
 
+        TokenService.Token token = tokenService.generar(u);
         UsuarioLoginResponseDto response = new UsuarioLoginResponseDto();
+        response.setToken(token.valor());
+        response.setExpiraEn(token.expiraEn());
         response.setId(u.getId());
         response.setNombre(u.getNombre());
         response.setRol(u.getRol());
         return response;
+    }
+
+    @Override
+    @Transactional
+    public void cambiarContrasena(Long id, CambioContrasenaDto dto) {
+        UsuariosEntity u = buscarUsuario(id);
+        if (dto.getContrasenaActual() == null || !contrasenaCorrecta(u, dto.getContrasenaActual())) {
+            throw new BusinessException("La contraseña actual no es correcta");
+        }
+        u.setContrasena(passwordEncoder.encode(dto.getContrasenaNueva()));
+    }
+
+    @Override
+    @Transactional
+    public void resetearContrasena(Long id, CambioContrasenaDto dto) {
+        buscarUsuario(id).setContrasena(passwordEncoder.encode(dto.getContrasenaNueva()));
+    }
+
+    /** Siempre tiene que quedar al menos un ADMIN activo, si no nadie podría administrar el sistema. */
+    private void verificarQueNoEsElUltimoAdmin(UsuariosEntity user) {
+        boolean esAdminActivo = user.getRol() == Rol.ADMIN && user.getActivo();
+        if (esAdminActivo && usuariosRepository.countByRolAndActivoTrue(Rol.ADMIN) <= 1) {
+            throw new BusinessException("No se puede: " + user.getNombre() + " es el único ADMIN activo");
+        }
     }
 
     /**

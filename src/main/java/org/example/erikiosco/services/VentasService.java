@@ -12,7 +12,7 @@ public interface VentasService {
     VentasDto findById(Long id);
     List<VentasDto> findByFecha(LocalDate fecha);
     /** Registra la venta, descuenta el stock y calcula el total con los precios actuales. */
-    VentasDto create(VentaRequestDto venta);
+    VentasDto create(VentaRequestDto venta, Long usuarioId);
     /** Anula la venta y devuelve el stock de sus productos. */
     VentasDto anular(Long id);
 }

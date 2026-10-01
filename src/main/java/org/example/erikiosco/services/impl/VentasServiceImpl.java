@@ -53,9 +53,9 @@ public class VentasServiceImpl implements VentasService {
 
     @Override
     @Transactional
-    public VentasDto create(VentaRequestDto request) {
-        UsuariosEntity usuario = usuariosRepository.findById(request.getUsuarioId())
-                .orElseThrow(() -> new NotFoundException("No existe el usuario " + request.getUsuarioId()));
+    public VentasDto create(VentaRequestDto request, Long usuarioId) {
+        UsuariosEntity usuario = usuariosRepository.findById(usuarioId)
+                .orElseThrow(() -> new NotFoundException("No existe el usuario " + usuarioId));
         if (!usuario.getActivo()) {
             throw new BusinessException("El usuario " + usuario.getNombre() + " está inactivo");
         }

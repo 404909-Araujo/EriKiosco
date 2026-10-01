@@ -6,7 +6,10 @@ import org.example.erikiosco.DTO.VentaRequestDto;
 import org.example.erikiosco.DTO.VentasDto;
 import org.example.erikiosco.services.VentasService;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.example.erikiosco.security.UsuarioActual;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -21,8 +24,8 @@ public class VentasController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public VentasDto registrar(@Valid @RequestBody VentaRequestDto venta) {
-        return ventasService.create(venta);
+    public VentasDto registrar(@Valid @RequestBody VentaRequestDto venta, @AuthenticationPrincipal Jwt jwt) {
+        return ventasService.create(venta, UsuarioActual.id(jwt));
     }
 
     /** Ventas activas. Con ?fecha=2026-09-30 devuelve solo las de ese día. */

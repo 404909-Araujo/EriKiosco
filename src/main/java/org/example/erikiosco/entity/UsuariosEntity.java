@@ -17,8 +17,9 @@ public class UsuariosEntity {
     @Column(name="nombre", nullable=false, length=60)
     private String nombre;
 
+    @Enumerated(EnumType.STRING)
     @Column(name="rol", nullable=false, length=50)
-    private String rol;
+    private Rol rol;
 
     // guarda el hash BCrypt, nunca la contraseña en texto plano
     @Column(name="contraseña", nullable=false, length=200)

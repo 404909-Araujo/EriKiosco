@@ -6,7 +6,10 @@ import org.example.erikiosco.DTO.CompraRequestDto;
 import org.example.erikiosco.DTO.ComprasDto;
 import org.example.erikiosco.services.ComprasService;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.example.erikiosco.security.UsuarioActual;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -21,8 +24,8 @@ public class ComprasController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ComprasDto registrar(@Valid @RequestBody CompraRequestDto compra) {
-        return comprasService.create(compra);
+    public ComprasDto registrar(@Valid @RequestBody CompraRequestDto compra, @AuthenticationPrincipal Jwt jwt) {
+        return comprasService.create(compra, UsuarioActual.id(jwt));
     }
 
     /** Compras activas. Con ?fecha=2026-09-30 devuelve solo las de ese día. */

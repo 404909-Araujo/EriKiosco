@@ -11,7 +11,7 @@ public interface ComprasService {
     ComprasDto findById(Long id);
     List<ComprasDto> findByFecha(LocalDate fecha); // varias compras pueden compartir fecha
     /** Registra la compra y suma al stock lo que entró. */
-    ComprasDto create(CompraRequestDto compra);
+    ComprasDto create(CompraRequestDto compra, Long usuarioId);
     /** Anula la compra y descuenta del stock lo que había entrado. */
     ComprasDto anular(Long id);
 }

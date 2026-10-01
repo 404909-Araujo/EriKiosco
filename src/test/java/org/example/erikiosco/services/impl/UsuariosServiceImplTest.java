@@ -1,7 +1,9 @@
 package org.example.erikiosco.services.impl;
 
 import org.example.erikiosco.DTO.UsuarioLoginDto;
+import org.example.erikiosco.entity.Rol;
 import org.example.erikiosco.entity.UsuariosEntity;
+import org.example.erikiosco.security.TokenService;
 import org.example.erikiosco.exception.UnauthorizedException;
 import org.example.erikiosco.mappers.UsuariosMapper;
 import org.example.erikiosco.repository.UsuariosRepository;
@@ -10,9 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class UsuariosServiceImplTest {
@@ -25,12 +29,14 @@ class UsuariosServiceImplTest {
     @BeforeEach
     void setUp() {
         repo = mock(UsuariosRepository.class);
-        service = new UsuariosServiceImpl(repo, new UsuariosMapper(), encoder);
+        TokenService tokens = mock(TokenService.class);
+        when(tokens.generar(any())).thenReturn(new TokenService.Token("token-de-prueba", Instant.now()));
+        service = new UsuariosServiceImpl(repo, new UsuariosMapper(), encoder, tokens);
 
         usuario = new UsuariosEntity();
         usuario.setId(1L);
         usuario.setNombre("eri");
-        usuario.setRol("ADMIN");
+        usuario.setRol(Rol.ADMIN);
         usuario.setActivo(true);
         when(repo.findByNombre("eri")).thenReturn(Optional.of(usuario));
     }

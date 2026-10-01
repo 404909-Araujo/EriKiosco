@@ -61,15 +61,15 @@ public class ComprasServiceImpl implements ComprasService {
 
     @Override
     @Transactional
-    public ComprasDto create(CompraRequestDto request) {
+    public ComprasDto create(CompraRequestDto request, Long usuarioId) {
 
         ProveedoresEntity proveedor = proveedoresRepository.findById(request.getProveedorId())
                 .orElseThrow(() -> new NotFoundException("No existe el proveedor " + request.getProveedorId()));
         if (!proveedor.getActivo()) {
             throw new BusinessException("El proveedor " + proveedor.getNombre() + " está inactivo");
         }
-        UsuariosEntity user = usuariosRepository.findById(request.getUsuarioId())
-                .orElseThrow(() -> new NotFoundException("No existe el usuario " + request.getUsuarioId()));
+        UsuariosEntity user = usuariosRepository.findById(usuarioId)
+                .orElseThrow(() -> new NotFoundException("No existe el usuario " + usuarioId));
         if (!user.getActivo()) {
             throw new BusinessException("El usuario " + user.getNombre() + " está inactivo");
         }

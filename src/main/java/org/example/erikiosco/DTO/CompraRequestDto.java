@@ -12,16 +12,13 @@ import java.util.List;
 
 /**
  * Datos para registrar una compra a un proveedor. El total lo calcula el servidor;
- * el precio unitario sí se recibe porque es el costo que cobró el proveedor.
+ * el precio unitario sí se recibe porque es el costo que cobró el proveedor. El usuario sale del token.
  */
 @Data
 public class CompraRequestDto {
 
     @NotNull
     private Long proveedorId;
-
-    @NotNull
-    private Long usuarioId;
 
     @NotEmpty(message = "La compra debe tener al menos un producto")
     @Valid

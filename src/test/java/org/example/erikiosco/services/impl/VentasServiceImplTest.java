@@ -57,7 +57,7 @@ class VentasServiceImplTest {
 
     @Test
     void registrarVenta_descuentaStockYCalculaTotalConPrecioDeLaBD() {
-        VentasDto venta = service.create(pedido(new BigDecimal("3")));
+        VentasDto venta = service.create(pedido(new BigDecimal("3")), 1L);
 
         assertValor("2", alfajor.getStockActual());
         assertValor("2550.00", venta.getTotal());
@@ -68,7 +68,7 @@ class VentasServiceImplTest {
 
     @Test
     void registrarVenta_sinStockSuficiente_falla() {
-        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(pedido(new BigDecimal("6"))));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(pedido(new BigDecimal("6")), 1L));
 
         assertTrue(ex.getMessage().contains("Stock insuficiente"));
         assertValor("5", alfajor.getStockActual());
@@ -79,12 +79,12 @@ class VentasServiceImplTest {
     void registrarVenta_conProductoInactivo_falla() {
         alfajor.setActivo(false);
 
-        assertThrows(BusinessException.class, () -> service.create(pedido(BigDecimal.ONE)));
+        assertThrows(BusinessException.class, () -> service.create(pedido(BigDecimal.ONE), 1L));
     }
 
     @Test
     void anularVenta_devuelveElStock() {
-        service.create(pedido(new BigDecimal("3")));
+        service.create(pedido(new BigDecimal("3")), 1L);
         VentasEntity guardada = capturarVentaGuardada();
         when(ventasRepository.findById(99L)).thenReturn(Optional.of(guardada));
 
@@ -96,7 +96,7 @@ class VentasServiceImplTest {
 
     @Test
     void anularVentaYaAnulada_falla() {
-        service.create(pedido(BigDecimal.ONE));
+        service.create(pedido(BigDecimal.ONE), 1L);
         VentasEntity guardada = capturarVentaGuardada();
         guardada.setActivo(false);
         when(ventasRepository.findById(99L)).thenReturn(Optional.of(guardada));
@@ -115,7 +115,6 @@ class VentasServiceImplTest {
         item.setCantidad(cantidad);
 
         VentaRequestDto request = new VentaRequestDto();
-        request.setUsuarioId(1L);
         request.setMetodoPago("Efectivo");
         request.setItems(List.of(item));
         return request;

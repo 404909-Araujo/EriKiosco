@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Datos para registrar una venta. El precio y el total NO se reciben:
- * los calcula el servidor con el precio actual de cada producto.
+ * los calcula el servidor con el precio actual de cada producto. El usuario sale del token.
  */
 @Data
 public class VentaRequestDto {
@@ -21,9 +21,6 @@ public class VentaRequestDto {
     @NotBlank
     @Size(max = 50)
     private String metodoPago;
-
-    @NotNull
-    private Long usuarioId;
 
     @NotEmpty(message = "La venta debe tener al menos un producto")
     @Valid

@@ -1,6 +1,8 @@
 package org.example.erikiosco.DTO;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.example.erikiosco.entity.Rol;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -10,9 +12,8 @@ public class UsuarioRegistroDto {
     @Size(max = 60)
     private String nombre;
 
-    @NotBlank
-    @Size(max = 50)
-    private String rol;
+    @NotNull
+    private Rol rol;
 
     @NotBlank
     @Size(min = 6, max = 72, message = "La contraseña debe tener entre 6 y 72 caracteres")

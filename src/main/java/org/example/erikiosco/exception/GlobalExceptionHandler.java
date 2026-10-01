@@ -1,5 +1,6 @@
 package org.example.erikiosco.exception;
 
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +14,10 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -47,6 +50,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorResponse> requestMalformado(Exception ex) {
+        // si el problema es un valor que no está en un enum (ej: "rol": "JEFE"), decir cuáles valen
+        if (ex.getCause() instanceof InvalidFormatException ife && ife.getTargetType().isEnum() && !ife.getPath().isEmpty()) {
+            String campo = ife.getPath().get(ife.getPath().size() - 1).getFieldName();
+            String validos = Arrays.stream(ife.getTargetType().getEnumConstants()).map(Object::toString)
+                    .collect(Collectors.joining(", "));
+            return respuesta(HttpStatus.BAD_REQUEST, "Valor inválido para '" + campo + "'. Valores posibles: " + validos);
+        }
         return respuesta(HttpStatus.BAD_REQUEST, "El formato de la petición no es válido");
     }
 
