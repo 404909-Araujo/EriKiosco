@@ -3,6 +3,7 @@ package org.example.erikiosco.services.impl;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.VentaRequestDto;
 import org.example.erikiosco.DTO.VentasDto;
+import org.example.erikiosco.entity.CajaEntity;
 import org.example.erikiosco.entity.DetalleVentasEntity;
 import org.example.erikiosco.entity.ProductoEntity;
 import org.example.erikiosco.entity.UsuariosEntity;
@@ -10,6 +11,7 @@ import org.example.erikiosco.entity.VentasEntity;
 import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.mappers.VentasMapper;
+import org.example.erikiosco.repository.CajaRepository;
 import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.repository.VentasRepository;
@@ -30,6 +32,7 @@ public class VentasServiceImpl implements VentasService {
     private final VentasRepository ventasRepository;
     private final UsuariosRepository usuariosRepository;
     private final ProductosRepository productosRepository;
+    private final CajaRepository cajaRepository;
     private final VentasMapper ventasMapper;
 
     @Override
@@ -59,11 +62,14 @@ public class VentasServiceImpl implements VentasService {
         if (!usuario.getActivo()) {
             throw new BusinessException("El usuario " + usuario.getNombre() + " está inactivo");
         }
+        CajaEntity caja = cajaRepository.findByFechaCierreIsNull()
+                .orElseThrow(() -> new BusinessException("No hay una caja abierta. Abrila con POST /caja/abrir"));
 
         VentasEntity venta = new VentasEntity();
         venta.setFecha(LocalDateTime.now());
-        venta.setMetodoPago(request.getMetodoPago().trim());
+        venta.setMetodoPago(request.getMetodoPago());
         venta.setUsuario(usuario);
+        venta.setCaja(caja);
         venta.setActivo(true);
 
         BigDecimal total = BigDecimal.ZERO;

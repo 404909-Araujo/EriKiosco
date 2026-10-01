@@ -2,11 +2,14 @@ package org.example.erikiosco.services.impl;
 
 import org.example.erikiosco.DTO.VentaRequestDto;
 import org.example.erikiosco.DTO.VentasDto;
+import org.example.erikiosco.entity.CajaEntity;
+import org.example.erikiosco.entity.MetodoPago;
 import org.example.erikiosco.entity.ProductoEntity;
 import org.example.erikiosco.entity.UsuariosEntity;
 import org.example.erikiosco.entity.VentasEntity;
 import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.mappers.VentasMapper;
+import org.example.erikiosco.repository.CajaRepository;
 import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.repository.VentasRepository;
@@ -26,6 +29,7 @@ class VentasServiceImplTest {
     private VentasRepository ventasRepository;
     private UsuariosRepository usuariosRepository;
     private ProductosRepository productosRepository;
+    private CajaRepository cajaRepository;
     private VentasServiceImpl service;
 
     private UsuariosEntity cajero;
@@ -36,7 +40,9 @@ class VentasServiceImplTest {
         ventasRepository = mock(VentasRepository.class);
         usuariosRepository = mock(UsuariosRepository.class);
         productosRepository = mock(ProductosRepository.class);
-        service = new VentasServiceImpl(ventasRepository, usuariosRepository, productosRepository, new VentasMapper());
+        cajaRepository = mock(CajaRepository.class);
+        when(cajaRepository.findByFechaCierreIsNull()).thenReturn(Optional.of(new CajaEntity()));
+        service = new VentasServiceImpl(ventasRepository, usuariosRepository, productosRepository, cajaRepository, new VentasMapper());
 
         cajero = new UsuariosEntity();
         cajero.setId(1L);
@@ -83,6 +89,16 @@ class VentasServiceImplTest {
     }
 
     @Test
+    void registrarVenta_sinCajaAbierta_falla() {
+        when(cajaRepository.findByFechaCierreIsNull()).thenReturn(Optional.empty());
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(pedido(BigDecimal.ONE), 1L));
+
+        assertTrue(ex.getMessage().contains("caja abierta"));
+        assertValor("5", alfajor.getStockActual());
+    }
+
+    @Test
     void anularVenta_devuelveElStock() {
         service.create(pedido(new BigDecimal("3")), 1L);
         VentasEntity guardada = capturarVentaGuardada();
@@ -115,7 +131,7 @@ class VentasServiceImplTest {
         item.setCantidad(cantidad);
 
         VentaRequestDto request = new VentaRequestDto();
-        request.setMetodoPago("Efectivo");
+        request.setMetodoPago(MetodoPago.EFECTIVO);
         request.setItems(List.of(item));
         return request;
     }

@@ -23,6 +23,9 @@ public class ProductoEntity {
     @Column(name="categoria",nullable = false,length = 60)
     private String categoria;
 
+    @Column(name="codigo_barras", length = 50)
+    private String codigoBarras;
+
     @Column(name="precio",nullable = false,precision = 10, scale = 2)
     private BigDecimal  precio;
 

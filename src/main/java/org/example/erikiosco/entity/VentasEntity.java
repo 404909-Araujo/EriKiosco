@@ -26,8 +26,9 @@ public class VentasEntity {
     @Column(name="total", nullable=false, precision = 12, scale = 2)
     private BigDecimal total;
 
+    @Enumerated(EnumType.STRING)
     @Column(name="metodo_pago",nullable = false, length = 50)
-    private String metodoPago;
+    private MetodoPago metodoPago;
 
     @Column(name="activo", nullable = false)
     private Boolean activo = true;
@@ -35,6 +36,11 @@ public class VentasEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario", nullable = false)
     private UsuariosEntity usuario;
+
+    // caja abierta en el momento de la venta (NULL en ventas anteriores a que existiera la caja)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_caja")
+    private CajaEntity caja;
 
     // los detalles se guardan junto con la venta
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)

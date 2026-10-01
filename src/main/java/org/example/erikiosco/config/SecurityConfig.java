@@ -34,8 +34,9 @@ import java.util.List;
  * <ul>
  *   <li>Sin token: login, la página de inicio y la documentación (Swagger).</li>
  *   <li>Cualquier usuario logueado: consultar productos y proveedores, registrar y consultar
- *       ventas y compras, ver su perfil y cambiar su contraseña.</li>
- *   <li>Solo ADMIN: gestionar usuarios, productos y proveedores, y anular ventas o compras.</li>
+ *       ventas y compras, abrir/cerrar la caja y ver la actual, ver su perfil y cambiar su contraseña.</li>
+ *   <li>Solo ADMIN: gestionar usuarios, productos y proveedores, anular ventas o compras,
+ *       ver el historial de cajas y los reportes.</li>
  * </ul>
  */
 @Configuration
@@ -55,6 +56,10 @@ public class SecurityConfig {
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/ventas/*/anular", "/compras/*/anular").hasRole("ADMIN")
                         .requestMatchers("/ventas/**", "/compras/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/caja/actual").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/caja", "/caja/*").hasRole("ADMIN")
+                        .requestMatchers("/caja/**").authenticated()
+                        .requestMatchers("/reportes/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/proveedores/**").authenticated()
                         .requestMatchers("/productos/**", "/proveedores/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

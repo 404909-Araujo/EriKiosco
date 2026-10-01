@@ -15,6 +15,16 @@ import java.util.Optional;
 @Repository
 public interface ProductosRepository extends JpaRepository<ProductoEntity, Long> {
     Optional<ProductoEntity> findByNombre(String nombre);
+    Optional<ProductoEntity> findByCodigoBarras(String codigoBarras);
+
+    /** Filtra por texto en el nombre o la categoría (si viene) y opcionalmente solo activos. */
+    @Query("""
+            select p from ProductoEntity p
+            where (:texto is null or lower(p.nombre) like lower(concat('%', :texto, '%'))
+                                  or lower(p.categoria) like lower(concat('%', :texto, '%')))
+              and (:soloActivos = false or p.activo = true)
+            order by p.nombre""")
+    List<ProductoEntity> buscar(@Param("texto") String texto, @Param("soloActivos") boolean soloActivos);
     List<ProductoEntity> findByProveedor(ProveedoresEntity proveedor);
 
     @Query("select p from ProductoEntity p where p.activo = true and p.stockActual <= p.stockMinimo order by p.nombre")

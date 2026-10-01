@@ -1,6 +1,7 @@
 package org.example.erikiosco.DTO;
 
 import lombok.Data;
+import org.example.erikiosco.entity.MetodoPago;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,7 +13,8 @@ public class VentasDto {
     private Long id;
     private LocalDateTime fecha;
     private BigDecimal total;
-    private String metodoPago;
+    private MetodoPago metodoPago;
+    private Long cajaId;
     private Boolean activo;
     private Long usuarioId;     // referencia al usuario que hizo la venta
     private String usuarioNombre;

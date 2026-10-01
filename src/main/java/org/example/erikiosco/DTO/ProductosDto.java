@@ -22,6 +22,10 @@ public class ProductosDto {
     @Size(max = 60)
     private String categoria;
 
+    // opcional; si se carga no puede repetirse
+    @Size(max = 50)
+    private String codigoBarras;
+
     @NotNull
     @PositiveOrZero
     private BigDecimal precio;

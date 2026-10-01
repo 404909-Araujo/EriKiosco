@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+import org.example.erikiosco.entity.MetodoPago;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,9 +19,8 @@ import java.util.List;
 @Data
 public class VentaRequestDto {
 
-    @NotBlank
-    @Size(max = 50)
-    private String metodoPago;
+    @NotNull
+    private MetodoPago metodoPago;
 
     @NotEmpty(message = "La venta debe tener al menos un producto")
     @Valid

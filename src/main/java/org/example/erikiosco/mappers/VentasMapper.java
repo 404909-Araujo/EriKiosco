@@ -17,6 +17,7 @@ public class VentasMapper {
         dto.setActivo(entity.getActivo());
         dto.setUsuarioId(entity.getUsuario().getId());
         dto.setUsuarioNombre(entity.getUsuario().getNombre());
+        dto.setCajaId(entity.getCaja() == null ? null : entity.getCaja().getId());
         dto.setItems(entity.getDetalles().stream().map(this::toDTO).toList());
         return dto;
     }

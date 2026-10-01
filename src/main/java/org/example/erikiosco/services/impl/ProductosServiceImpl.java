@@ -13,6 +13,7 @@ import org.example.erikiosco.services.ProductosService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
 import java.util.List;
 
 
@@ -43,8 +44,17 @@ public class ProductosServiceImpl implements ProductosService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductosDto> findAll() {
-        return productosRepository.findAll().stream().map(productosMapper::toDTO).toList();
+    public List<ProductosDto> buscar(String texto, boolean soloActivos) {
+        String filtro = texto == null || texto.isBlank() ? null : texto.trim();
+        return productosRepository.buscar(filtro, soloActivos).stream().map(productosMapper::toDTO).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductosDto findByCodigoBarras(String codigoBarras) {
+        return productosRepository.findByCodigoBarras(codigoBarras.trim())
+                .map(productosMapper::toDTO)
+                .orElseThrow(() -> new NotFoundException("No hay ningún producto con el código " + codigoBarras));
     }
 
     @Override
@@ -78,11 +88,20 @@ public class ProductosServiceImpl implements ProductosService {
         if (cambiaProveedor && !proveedor.getActivo()) {
             throw new BusinessException("El proveedor " + proveedor.getNombre() + " está inactivo");
         }
+        String codigo = dto.getCodigoBarras() == null || dto.getCodigoBarras().isBlank() ? null : dto.getCodigoBarras().trim();
+        if (codigo != null) {
+            productosRepository.findByCodigoBarras(codigo)
+                    .filter(otro -> !otro.getId().equals(p.getId()))
+                    .ifPresent(otro -> {
+                        throw new BusinessException("El código " + codigo + " ya lo tiene el producto " + otro.getNombre());
+                    });
+        }
         p.setNombre(dto.getNombre().trim());
         p.setCategoria(dto.getCategoria().trim());
-        p.setPrecio(dto.getPrecio());
-        p.setStockActual(dto.getStockActual());
-        p.setStockMinimo(dto.getStockMinimo());
+        p.setCodigoBarras(codigo);
+        p.setPrecio(dto.getPrecio().setScale(2, RoundingMode.HALF_UP));
+        p.setStockActual(dto.getStockActual().setScale(2, RoundingMode.HALF_UP));
+        p.setStockMinimo(dto.getStockMinimo().setScale(2, RoundingMode.HALF_UP));
         p.setProveedor(proveedor);
     }
 

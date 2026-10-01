@@ -22,9 +22,17 @@ public class ProductosController {
         return productosService.create(productoDto);
     }
 
+    /** Ej: /productos?buscar=coca&soloActivos=true */
     @GetMapping
-    public List<ProductosDto> listar() {
-        return productosService.findAll();
+    public List<ProductosDto> listar(@RequestParam(required = false) String buscar,
+                                     @RequestParam(defaultValue = "false") boolean soloActivos) {
+        return productosService.buscar(buscar, soloActivos);
+    }
+
+    /** Para el lector de código de barras. */
+    @GetMapping("/codigo/{codigo}")
+    public ProductosDto porCodigo(@PathVariable String codigo) {
+        return productosService.findByCodigoBarras(codigo);
     }
 
     @GetMapping("/stock-bajo")
