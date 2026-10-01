@@ -1,0 +1,97 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-graph-up"></i> Reportes</h1>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <label class="text-muted small" for="desde">Desde</label>
+    <input id="desde" type="date" class="form-control" style="width: auto;" [ngModel]="desde()" (ngModelChange)="desde.set($event)">
+    <label class="text-muted small" for="hasta">Hasta</label>
+    <input id="hasta" type="date" class="form-control" style="width: auto;" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)">
+    <button class="btn btn-primary" [disabled]="cargando()" (click)="cargar()"><i class="bi bi-search"></i> Ver</button>
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+
+@if (reporte(); as r) {
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="card"><div class="card-body">
+        <div class="text-muted small">Total vendido</div>
+        <div class="fs-3 fw-bold">{{ r.total | currency }}</div>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card"><div class="card-body">
+        <div class="text-muted small">Cantidad de ventas</div>
+        <div class="fs-3 fw-bold">{{ r.cantidadVentas }}</div>
+      </div></div>
+    </div>
+    <div class="col-md-4">
+      <div class="card"><div class="card-body">
+        <div class="text-muted small">Ticket promedio</div>
+        <div class="fs-3 fw-bold">{{ r.ticketPromedio | currency }}</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-body">
+        <h2 class="h6 text-muted">Por método de pago</h2>
+        @for (m of r.porMetodoPago; track m.metodoPago) {
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small">
+              <span>{{ nombreMetodo(m.metodoPago) }} <span class="text-muted">({{ m.cantidad }})</span></span>
+              <span class="fw-semibold">{{ m.total | currency }}</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar" [style.width.%]="porcentaje(m.total, maxMetodo())"></div>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-muted mb-0">Sin ventas en el período</p>
+        }
+      </div></div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-body">
+        <h2 class="h6 text-muted">Productos más vendidos</h2>
+        @for (p of masVendidos(); track p.productoId; let i = $index) {
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small">
+              <span>{{ i + 1 }}. {{ p.nombre }}</span>
+              <span><strong>{{ p.cantidad | number:'1.0-2' }}</strong> u. · {{ p.total | currency }}</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-success" [style.width.%]="porcentaje(p.cantidad, maxProducto())"></div>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-muted mb-0">Sin ventas en el período</p>
+        }
+      </div></div>
+    </div>
+
+    <div class="col-12">
+      <div class="card"><div class="card-body">
+        <h2 class="h6 text-muted">Ventas por día</h2>
+        @if (r.porDia.length) {
+          <div class="d-flex align-items-end gap-1 overflow-auto" style="height: 220px;">
+            @for (d of r.porDia; track d.fecha) {
+              <div class="d-flex flex-column align-items-center justify-content-end h-100" style="min-width: 42px; max-width: 64px; flex: 1;"
+                   [title]="(d.fecha | date:'EEEE dd/MM') + ': ' + (d.total | currency) + ' en ' + d.cantidad + ' ventas'">
+                <div class="small text-muted" style="font-size: .7rem;">{{ d.total / 1000 | number:'1.0-1' }}k</div>
+                <div class="bg-primary rounded-top w-100" [style.height.%]="porcentaje(d.total, maxDia())" style="min-height: 2px;"></div>
+                <div class="small mt-1">{{ d.fecha | date:'dd/MM' }}</div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="text-muted mb-0">Sin ventas en el período</p>
+        }
+      </div></div>
+    </div>
+  </div>
+} @else if (cargando()) {
+  <div class="text-center py-5"><span class="spinner-border"></span></div>
+}

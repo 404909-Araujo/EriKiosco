@@ -86,6 +86,23 @@ Todos los errores tienen el mismo formato:
 
 El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.
 
+## Frontend
+
+En `frontend/` hay una aplicación **Angular 19 + Bootstrap 5** para usar el sistema desde el navegador:
+
+- **Venta rápida:** escanear o buscar productos, carrito, método de pago y vuelto.
+- **Caja:** apertura, totales en vivo y cierre con arqueo.
+- **Historial** de ventas y compras, y registro de mercadería recibida.
+- **ADMIN:** productos (con alerta de stock bajo), proveedores, usuarios y reportes.
+
+```bash
+cd frontend
+npm install
+npm start        # http://localhost:4200 (con el backend corriendo en :8080)
+```
+
+Más detalle en [frontend/README.md](frontend/README.md).
+
 ## Tests
 
 ```bash
@@ -112,7 +129,6 @@ registra la versión en la tabla `flyway_schema_history`. Un script ya aplicado 
 
 ## Pendiente / ideas
 
-- Frontend (pantalla de venta rápida para el cajero y panel de administración)
 - Guardar el costo de cada producto para calcular márgenes
 - Registrar egresos de la caja (pagos a proveedores en efectivo, retiros)
 - Paginación en los listados de ventas y compras

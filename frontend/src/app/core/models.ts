@@ -1,0 +1,132 @@
+// Tipos que espejan los DTOs del backend.
+
+export type Rol = 'ADMIN' | 'CAJERO';
+export type MetodoPago = 'EFECTIVO' | 'DEBITO' | 'CREDITO' | 'TRANSFERENCIA' | 'QR';
+
+export const METODOS_PAGO: { valor: MetodoPago; nombre: string; icono: string }[] = [
+  { valor: 'EFECTIVO', nombre: 'Efectivo', icono: 'bi-cash-coin' },
+  { valor: 'DEBITO', nombre: 'Débito', icono: 'bi-credit-card' },
+  { valor: 'CREDITO', nombre: 'Crédito', icono: 'bi-credit-card-2-front' },
+  { valor: 'TRANSFERENCIA', nombre: 'Transferencia', icono: 'bi-bank' },
+  { valor: 'QR', nombre: 'QR', icono: 'bi-qr-code' },
+];
+
+export function nombreMetodo(m: MetodoPago): string {
+  return METODOS_PAGO.find(x => x.valor === m)?.nombre ?? m;
+}
+
+export interface LoginResponse {
+  token: string;
+  tipo: string;
+  expiraEn: string;
+  id: number;
+  nombre: string;
+  rol: Rol;
+}
+
+export interface Usuario {
+  id: number;
+  nombre: string;
+  rol: Rol;
+  activo: boolean;
+}
+
+export interface Proveedor {
+  id: number;
+  nombre: string;
+  telefono: string;
+  email: string | null;
+  direccion: string | null;
+  activo: boolean;
+}
+
+export interface Producto {
+  id: number;
+  nombre: string;
+  categoria: string;
+  codigoBarras: string | null;
+  precio: number;
+  stockActual: number;
+  stockMinimo: number;
+  activo: boolean;
+  idProveedor: number;
+}
+
+export interface Detalle {
+  productoId: number;
+  productoNombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+}
+
+export interface Venta {
+  id: number;
+  fecha: string;
+  total: number;
+  metodoPago: MetodoPago;
+  cajaId: number | null;
+  activo: boolean;
+  usuarioId: number;
+  usuarioNombre: string;
+  items: Detalle[];
+}
+
+export interface Compra {
+  id: number;
+  fecha: string;
+  total: number;
+  proveedorId: number;
+  proveedorNombre: string;
+  usuarioId: number;
+  usuarioNombre: string;
+  activo: boolean;
+  items: Detalle[];
+}
+
+export interface TotalPorMetodo {
+  metodoPago: MetodoPago;
+  cantidad: number;
+  total: number;
+}
+
+export interface Caja {
+  id: number;
+  abierta: boolean;
+  fechaApertura: string;
+  usuarioApertura: string;
+  montoInicial: number;
+  fechaCierre: string | null;
+  usuarioCierre: string | null;
+  cantidadVentas: number;
+  totalVentas: number;
+  ventasPorMetodo: TotalPorMetodo[];
+  efectivoEsperado: number;
+  efectivoContado: number | null;
+  diferencia: number | null;
+  observaciones: string | null;
+}
+
+export interface ReporteVentas {
+  desde: string;
+  hasta: string;
+  cantidadVentas: number;
+  total: number;
+  ticketPromedio: number;
+  porMetodoPago: TotalPorMetodo[];
+  porDia: { fecha: string; cantidad: number; total: number }[];
+}
+
+export interface ProductoVendido {
+  productoId: number;
+  nombre: string;
+  cantidad: number;
+  total: number;
+}
+
+/** Formato de error de la API. */
+export interface ErrorApi {
+  status: number;
+  mensaje: string;
+  errores?: Record<string, string>;
+}

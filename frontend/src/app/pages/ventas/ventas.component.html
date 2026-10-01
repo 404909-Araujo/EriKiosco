@@ -1,0 +1,63 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-receipt"></i> Ventas</h1>
+  <div class="d-flex gap-2">
+    <input type="date" class="form-control" [ngModel]="fecha()" (ngModelChange)="fecha.set($event); cargar()">
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+@if (aviso()) { <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div> }
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between mb-2">
+      <span class="text-muted">{{ ventas().length }} ventas</span>
+      <span class="fw-bold">Total del día: {{ total() | currency }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>#</th><th>Hora</th><th>Cajero</th><th>Pago</th><th class="text-end">Total</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (v of ventas(); track v.id) {
+            <tr class="cursor-pointer" (click)="alternar(v.id)">
+              <td>{{ v.id }}</td>
+              <td>{{ v.fecha | date:'HH:mm' }}</td>
+              <td>{{ v.usuarioNombre }}</td>
+              <td>{{ nombreMetodo(v.metodoPago) }}</td>
+              <td class="monto fw-semibold">{{ v.total | currency }}</td>
+              <td class="text-end">
+                <i class="bi" [class.bi-chevron-down]="abierta() !== v.id" [class.bi-chevron-up]="abierta() === v.id"></i>
+                @if (auth.esAdmin()) {
+                  <button class="btn btn-sm btn-outline-danger ms-2" (click)="$event.stopPropagation(); anular(v)">Anular</button>
+                }
+              </td>
+            </tr>
+            @if (abierta() === v.id) {
+              <tr class="table-light">
+                <td colspan="6">
+                  <table class="table table-sm mb-0">
+                    @for (d of v.items; track d.productoId) {
+                      <tr>
+                        <td>{{ d.productoNombre }}</td>
+                        <td class="text-end">{{ d.cantidad | number:'1.0-2' }} × {{ d.precioUnitario | currency }}</td>
+                        <td class="monto">{{ d.subtotal | currency }}</td>
+                      </tr>
+                    } @empty {
+                      <tr><td class="text-muted">Venta anterior al registro de detalle</td></tr>
+                    }
+                  </table>
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr><td colspan="6" class="text-center text-muted py-4">
+              @if (cargando()) { <span class="spinner-border spinner-border-sm"></span> } @else { No hay ventas ese día }
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,119 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-box-seam"></i> Productos</h1>
+  <button class="btn btn-primary" (click)="nuevo()"><i class="bi bi-plus-lg"></i> Nuevo producto</button>
+</div>
+
+@if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" (click)="error.set('')"></button></div> }
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+      <input class="form-control" style="max-width: 320px;" placeholder="Buscar por nombre, categoría o código…"
+             [ngModel]="buscar()" (ngModelChange)="buscar.set($event)">
+      <div class="form-check">
+        <input id="stockBajo" type="checkbox" class="form-check-input" [ngModel]="soloStockBajo()" (ngModelChange)="soloStockBajo.set($event)">
+        <label for="stockBajo" class="form-check-label">
+          Solo stock bajo
+          @if (cantidadStockBajo()) { <span class="badge text-bg-warning">{{ cantidadStockBajo() }}</span> }
+        </label>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Nombre</th><th>Categoría</th><th>Código</th><th>Proveedor</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.id) {
+            <tr [class.text-muted]="!p.activo">
+              <td class="fw-semibold">{{ p.nombre }}</td>
+              <td>{{ p.categoria }}</td>
+              <td><small class="font-monospace">{{ p.codigoBarras }}</small></td>
+              <td>{{ nombreProveedor(p.idProveedor) }}</td>
+              <td class="monto">{{ p.precio | currency }}</td>
+              <td class="monto">
+                {{ p.stockActual | number:'1.0-2' }}
+                @if (p.activo && p.stockActual <= p.stockMinimo) {
+                  <i class="bi bi-exclamation-triangle-fill text-warning" title="Stock en el mínimo o por debajo (mín. {{ p.stockMinimo }})"></i>
+                }
+              </td>
+              <td>
+                @if (p.activo) { <span class="badge text-bg-success">Activo</span> } @else { <span class="badge text-bg-secondary">Inactivo</span> }
+              </td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" (click)="editar(p)" title="Editar"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm ms-1" [class.btn-outline-secondary]="p.activo" [class.btn-outline-success]="!p.activo"
+                        (click)="cambiarEstado(p)">{{ p.activo ? 'Desactivar' : 'Activar' }}</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="text-center text-muted py-4">No hay productos</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editando()) {
+  <div class="modal-fondo" (click)="editando.set(null)">
+    <div class="modal-caja card" (click)="$event.stopPropagation()">
+      <form class="card-body" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 mb-3">{{ editando() === 'nuevo' ? 'Nuevo producto' : 'Editar producto' }}</h2>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="nombre">Nombre</label>
+            <input id="nombre" class="form-control" formControlName="nombre" [class.is-invalid]="invalido('nombre')">
+            <div class="invalid-feedback">Obligatorio (hasta 60 caracteres)</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="categoria">Categoría</label>
+            <input id="categoria" class="form-control" formControlName="categoria" [class.is-invalid]="invalido('categoria')">
+            <div class="invalid-feedback">Obligatoria</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="codigo">Código de barras <small class="text-muted">(opcional)</small></label>
+            <input id="codigo" class="form-control font-monospace" formControlName="codigoBarras">
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="precio">Precio de venta</label>
+            <div class="input-group has-validation">
+              <span class="input-group-text">$</span>
+              <input id="precio" type="number" min="0" step="any" class="form-control" formControlName="precio" [class.is-invalid]="invalido('precio')">
+              <div class="invalid-feedback">Debe ser 0 o más</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="proveedor">Proveedor</label>
+            <select id="proveedor" class="form-select" formControlName="idProveedor" [class.is-invalid]="invalido('idProveedor')">
+              <option [ngValue]="0" disabled>Elegí uno…</option>
+              @for (p of proveedores(); track p.id) {
+                <option [ngValue]="p.id" [disabled]="!p.activo">{{ p.nombre }}{{ p.activo ? '' : ' (inactivo)' }}</option>
+              }
+            </select>
+            <div class="invalid-feedback">Elegí un proveedor</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="stock">Stock actual</label>
+            <input id="stock" type="number" min="0" step="any" class="form-control" formControlName="stockActual" [class.is-invalid]="invalido('stockActual')">
+            <div class="invalid-feedback">Debe ser 0 o más</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="minimo">Stock mínimo</label>
+            <input id="minimo" type="number" min="0" step="any" class="form-control" formControlName="stockMinimo" [class.is-invalid]="invalido('stockMinimo')">
+            <div class="invalid-feedback">Debe ser 0 o más</div>
+          </div>
+        </div>
+
+        @if (errorModal()) { <div class="alert alert-danger mt-3 mb-0 py-2">{{ errorModal() }}</div> }
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn btn-outline-secondary" (click)="editando.set(null)">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

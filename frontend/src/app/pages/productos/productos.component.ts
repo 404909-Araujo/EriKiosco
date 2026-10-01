@@ -1,0 +1,105 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Producto, Proveedor } from '../../core/models';
+import { ProductoForm, ProductosService } from '../../core/services/productos.service';
+import { ProveedoresService } from '../../core/services/proveedores.service';
+import { mensajeDeError } from '../../core/errores';
+
+@Component({
+  selector: 'app-productos',
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe],
+  templateUrl: './productos.component.html',
+})
+export class ProductosComponent implements OnInit {
+  private productosService = inject(ProductosService);
+  private proveedoresService = inject(ProveedoresService);
+
+  productos = signal<Producto[]>([]);
+  proveedores = signal<Proveedor[]>([]);
+  buscar = signal('');
+  soloStockBajo = signal(false);
+  error = signal('');
+  errorModal = signal('');
+  guardando = signal(false);
+
+  /** null = modal cerrado; 'nuevo' o el producto que se edita. */
+  editando = signal<Producto | 'nuevo' | null>(null);
+
+  form = inject(FormBuilder).nonNullable.group({
+    nombre: ['', [Validators.required, Validators.maxLength(60)]],
+    categoria: ['', [Validators.required, Validators.maxLength(60)]],
+    codigoBarras: ['', Validators.maxLength(50)],
+    precio: [0, [Validators.required, Validators.min(0)]],
+    stockActual: [0, [Validators.required, Validators.min(0)]],
+    stockMinimo: [0, [Validators.required, Validators.min(0)]],
+    idProveedor: [0, [Validators.required, Validators.min(1)]],
+  });
+
+  visibles = computed(() => {
+    const texto = this.buscar().trim().toLowerCase();
+    return this.productos().filter(p =>
+      (!texto || p.nombre.toLowerCase().includes(texto) || p.categoria.toLowerCase().includes(texto) || (p.codigoBarras ?? '').includes(texto))
+      && (!this.soloStockBajo() || (p.activo && p.stockActual <= p.stockMinimo)));
+  });
+  cantidadStockBajo = computed(() => this.productos().filter(p => p.activo && p.stockActual <= p.stockMinimo).length);
+
+  ngOnInit(): void {
+    this.cargar();
+    this.proveedoresService.listar().subscribe({ next: p => this.proveedores.set(p), error: e => this.error.set(mensajeDeError(e)) });
+  }
+
+  cargar(): void {
+    this.productosService.listar().subscribe({
+      next: p => this.productos.set(p),
+      error: err => this.error.set(mensajeDeError(err)),
+    });
+  }
+
+  nombreProveedor(id: number): string {
+    return this.proveedores().find(p => p.id === id)?.nombre ?? '';
+  }
+
+  nuevo(): void {
+    this.form.reset({ nombre: '', categoria: '', codigoBarras: '', precio: 0, stockActual: 0, stockMinimo: 0, idProveedor: 0 });
+    this.errorModal.set('');
+    this.editando.set('nuevo');
+  }
+
+  editar(p: Producto): void {
+    this.form.reset({ ...p, codigoBarras: p.codigoBarras ?? '' });
+    this.errorModal.set('');
+    this.editando.set(p);
+  }
+
+  guardar(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const valores = this.form.getRawValue();
+    const datos: ProductoForm = { ...valores, codigoBarras: valores.codigoBarras.trim() || null };
+    const actual = this.editando();
+    const pedido = actual === 'nuevo' || actual === null
+      ? this.productosService.crear(datos)
+      : this.productosService.actualizar(actual.id, datos);
+
+    this.guardando.set(true);
+    pedido.subscribe({
+      next: () => { this.editando.set(null); this.guardando.set(false); this.cargar(); },
+      error: err => { this.errorModal.set(mensajeDeError(err)); this.guardando.set(false); },
+    });
+  }
+
+  cambiarEstado(p: Producto): void {
+    this.productosService.cambiarEstado(p.id, !p.activo).subscribe({
+      next: () => this.cargar(),
+      error: err => this.error.set(mensajeDeError(err)),
+    });
+  }
+
+  invalido(campo: keyof typeof this.form.controls): boolean {
+    const c = this.form.controls[campo];
+    return c.touched && c.invalid;
+  }
+}

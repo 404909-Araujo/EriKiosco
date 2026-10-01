@@ -1,0 +1,56 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { LoginResponse } from './models';
+
+const CLAVE = 'erikiosco.sesion';
+
+/** Sesión del usuario logueado. El token se guarda en localStorage para sobrevivir a un F5. */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+
+  private sesion = signal<LoginResponse | null>(this.leerSesionGuardada());
+
+  readonly usuario = this.sesion.asReadonly();
+  readonly logueado = computed(() => this.sesion() !== null);
+  readonly esAdmin = computed(() => this.sesion()?.rol === 'ADMIN');
+
+  get token(): string | null {
+    return this.sesion()?.token ?? null;
+  }
+
+  login(nombre: string, contrasena: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${environment.apiUrl}/usuarios/login`, { nombre, contrasena })
+      .pipe(tap(r => {
+        localStorage.setItem(CLAVE, JSON.stringify(r));
+        this.sesion.set(r);
+      }));
+  }
+
+  logout(): void {
+    localStorage.removeItem(CLAVE);
+    this.sesion.set(null);
+    this.router.navigate(['/login']);
+  }
+
+  private leerSesionGuardada(): LoginResponse | null {
+    try {
+      const guardada = localStorage.getItem(CLAVE);
+      if (!guardada) return null;
+      const sesion: LoginResponse = JSON.parse(guardada);
+      // si el token ya venció, no sirve de nada conservarlo
+      if (new Date(sesion.expiraEn).getTime() <= Date.now()) {
+        localStorage.removeItem(CLAVE);
+        return null;
+      }
+      return sesion;
+    } catch {
+      return null;
+    }
+  }
+}

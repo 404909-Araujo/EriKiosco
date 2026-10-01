@@ -1,0 +1,68 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-building"></i> Proveedores</h1>
+  <button class="btn btn-primary" (click)="nuevo()"><i class="bi bi-plus-lg"></i> Nuevo proveedor</button>
+</div>
+
+@if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" (click)="error.set('')"></button></div> }
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Nombre</th><th>Teléfono</th><th>Email</th><th>Dirección</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          @for (p of proveedores(); track p.id) {
+            <tr [class.text-muted]="!p.activo">
+              <td class="fw-semibold">{{ p.nombre }}</td>
+              <td>{{ p.telefono }}</td>
+              <td>{{ p.email }}</td>
+              <td>{{ p.direccion }}</td>
+              <td>@if (p.activo) { <span class="badge text-bg-success">Activo</span> } @else { <span class="badge text-bg-secondary">Inactivo</span> }</td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" (click)="editar(p)" title="Editar"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm ms-1" [class.btn-outline-secondary]="p.activo" [class.btn-outline-success]="!p.activo"
+                        (click)="cambiarEstado(p)">{{ p.activo ? 'Desactivar' : 'Activar' }}</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="text-center text-muted py-4">No hay proveedores</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editando()) {
+  <div class="modal-fondo" (click)="editando.set(null)">
+    <div class="modal-caja card" (click)="$event.stopPropagation()">
+      <form class="card-body" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 mb-3">{{ editando() === 'nuevo' ? 'Nuevo proveedor' : 'Editar proveedor' }}</h2>
+        <div class="mb-3">
+          <label class="form-label" for="nombre">Nombre</label>
+          <input id="nombre" class="form-control" formControlName="nombre" [class.is-invalid]="invalido('nombre')">
+          <div class="invalid-feedback">Obligatorio (hasta 60 caracteres)</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="telefono">Teléfono</label>
+          <input id="telefono" class="form-control" formControlName="telefono" [class.is-invalid]="invalido('telefono')">
+          <div class="invalid-feedback">Obligatorio</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email <small class="text-muted">(opcional)</small></label>
+          <input id="email" type="email" class="form-control" formControlName="email" [class.is-invalid]="invalido('email')">
+          <div class="invalid-feedback">Email no válido</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="direccion">Dirección <small class="text-muted">(opcional)</small></label>
+          <input id="direccion" class="form-control" formControlName="direccion">
+        </div>
+        @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="editando.set(null)">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

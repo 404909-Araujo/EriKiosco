@@ -1,0 +1,93 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { Caja, nombreMetodo } from '../../core/models';
+import { CajaService } from '../../core/services/caja.service';
+import { mensajeDeError } from '../../core/errores';
+
+@Component({
+  selector: 'app-caja',
+  imports: [FormsModule, CurrencyPipe, DatePipe],
+  templateUrl: './caja.component.html',
+})
+export class CajaComponent implements OnInit {
+  private cajaService = inject(CajaService);
+  auth = inject(AuthService);
+  readonly nombreMetodo = nombreMetodo;
+
+  caja = signal<Caja | null | undefined>(undefined); // undefined = cargando
+  cerrada = signal<Caja | null>(null);                // resultado del último cierre
+  historial = signal<Caja[]>([]);
+  montoInicial = signal<number | null>(null);
+  efectivoContado = signal<number | null>(null);
+  observaciones = signal('');
+  procesando = signal(false);
+  error = signal('');
+
+  /** Diferencia que quedaría si se cierra con lo que se cargó como contado. */
+  diferenciaPrevista = computed(() => {
+    const c = this.caja();
+    const contado = this.efectivoContado();
+    return c && contado != null ? contado - c.efectivoEsperado : null;
+  });
+
+  ngOnInit(): void {
+    this.cargar();
+  }
+
+  abrir(): void {
+    const monto = this.montoInicial();
+    if (monto == null || monto < 0) {
+      this.error.set('Ingresá el monto inicial (0 o más)');
+      return;
+    }
+    this.ejecutar(this.cajaService.abrir(monto), c => {
+      this.caja.set(c);
+      this.cerrada.set(null);
+      this.montoInicial.set(null);
+    });
+  }
+
+  cerrar(): void {
+    const contado = this.efectivoContado();
+    if (contado == null || contado < 0) {
+      this.error.set('Ingresá cuánto efectivo hay en la caja');
+      return;
+    }
+    if (!confirm('¿Cerrar la caja? Después no se pueden registrar más ventas en ella.')) return;
+    this.ejecutar(this.cajaService.cerrar(contado, this.observaciones()), c => {
+      this.cerrada.set(c);
+      this.caja.set(null);
+      this.efectivoContado.set(null);
+      this.observaciones.set('');
+      this.cargarHistorial();
+    });
+  }
+
+  cargar(): void {
+    this.cajaService.actual().subscribe({
+      next: c => this.caja.set(c),
+      error: err => this.error.set(mensajeDeError(err)),
+    });
+    this.cargarHistorial();
+  }
+
+  private cargarHistorial(): void {
+    if (!this.auth.esAdmin()) return;
+    this.cajaService.historial().subscribe({
+      next: h => this.historial.set(h),
+      error: err => this.error.set(mensajeDeError(err)),
+    });
+  }
+
+  private ejecutar(obs: Observable<Caja>, ok: (c: Caja) => void): void {
+    this.procesando.set(true);
+    this.error.set('');
+    obs.subscribe({
+      next: c => { ok(c); this.procesando.set(false); },
+      error: err => { this.error.set(mensajeDeError(err)); this.procesando.set(false); },
+    });
+  }
+}

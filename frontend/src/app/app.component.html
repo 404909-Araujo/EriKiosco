@@ -1,0 +1,42 @@
+@if (auth.logueado()) {
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold" routerLink="/venta" (click)="cerrarMenu()">
+        <i class="bi bi-shop me-1"></i> EriKiosco
+      </a>
+      <button class="navbar-toggler" type="button" (click)="menuAbierto.set(!menuAbierto())" aria-label="Menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" [class.show]="menuAbierto()">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link" routerLink="/venta" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-cart3"></i> Vender</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/caja" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-safe"></i> Caja</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/ventas" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-receipt"></i> Ventas</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/compras" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-truck"></i> Compras</a></li>
+          @if (auth.esAdmin()) {
+            <li class="nav-item"><a class="nav-link" routerLink="/productos" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-box-seam"></i> Productos</a></li>
+            <li class="nav-item"><a class="nav-link" routerLink="/proveedores" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-building"></i> Proveedores</a></li>
+            <li class="nav-item"><a class="nav-link" routerLink="/usuarios" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-people"></i> Usuarios</a></li>
+            <li class="nav-item"><a class="nav-link" routerLink="/reportes" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-graph-up"></i> Reportes</a></li>
+          }
+        </ul>
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/mi-cuenta" routerLinkActive="active" (click)="cerrarMenu()">
+              <i class="bi bi-person-circle"></i> {{ auth.usuario()?.nombre }}
+              <span class="badge text-bg-secondary ms-1">{{ auth.usuario()?.rol }}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <button class="btn btn-link nav-link" (click)="auth.logout()"><i class="bi bi-box-arrow-right"></i> Salir</button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+}
+
+<main [class.container-fluid]="auth.logueado()" [class.py-3]="auth.logueado()">
+  <router-outlet />
+</main>

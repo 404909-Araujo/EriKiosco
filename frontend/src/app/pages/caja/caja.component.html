@@ -1,0 +1,146 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-safe"></i> Caja</h1>
+  <button class="btn btn-outline-secondary btn-sm" (click)="cargar()"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
+</div>
+
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
+
+@if (cerrada(); as c) {
+  <div class="alert" [class.alert-success]="c.diferencia === 0" [class.alert-warning]="c.diferencia !== 0">
+    <h2 class="h5"><i class="bi bi-check-circle"></i> Caja #{{ c.id }} cerrada</h2>
+    Esperado {{ c.efectivoEsperado | currency }} · Contado {{ c.efectivoContado | currency }} ·
+    <strong>
+      @if (c.diferencia === 0) { Sin diferencias }
+      @else if (c.diferencia! < 0) { Faltan {{ -c.diferencia! | currency }} }
+      @else { Sobran {{ c.diferencia | currency }} }
+    </strong>
+  </div>
+}
+
+@if (caja() === null) {
+  <!-- no hay caja abierta -->
+  <div class="card" style="max-width: 420px;">
+    <div class="card-body">
+      <h2 class="h5">Abrir caja</h2>
+      <p class="text-muted">Ingresá el efectivo con el que arranca la caja (el cambio).</p>
+      <div class="input-group mb-3">
+        <span class="input-group-text">$</span>
+        <input type="number" class="form-control" min="0" placeholder="Monto inicial"
+               [ngModel]="montoInicial()" (ngModelChange)="montoInicial.set($event === '' ? null : +$event)" (keydown.enter)="abrir()">
+      </div>
+      <button class="btn btn-primary w-100" [disabled]="procesando()" (click)="abrir()">
+        <i class="bi bi-unlock"></i> Abrir caja
+      </button>
+    </div>
+  </div>
+} @else if (caja()) {
+  @let c = caja()!;
+  <!-- caja abierta -->
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <h2 class="h5">Caja #{{ c.id }} <span class="badge text-bg-success">Abierta</span></h2>
+            <small class="text-muted">Desde {{ c.fechaApertura | date:'dd/MM HH:mm' }} · {{ c.usuarioApertura }}</small>
+          </div>
+
+          <div class="row text-center my-3">
+            <div class="col">
+              <div class="text-muted small">Monto inicial</div>
+              <div class="fs-5">{{ c.montoInicial | currency }}</div>
+            </div>
+            <div class="col">
+              <div class="text-muted small">Ventas ({{ c.cantidadVentas }})</div>
+              <div class="fs-5">{{ c.totalVentas | currency }}</div>
+            </div>
+            <div class="col">
+              <div class="text-muted small">Efectivo esperado</div>
+              <div class="fs-5 fw-bold">{{ c.efectivoEsperado | currency }}</div>
+            </div>
+          </div>
+
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Método de pago</th><th class="text-end">Ventas</th><th class="text-end">Total</th></tr></thead>
+            <tbody>
+              @for (m of c.ventasPorMetodo; track m.metodoPago) {
+                <tr><td>{{ nombreMetodo(m.metodoPago) }}</td><td class="text-end">{{ m.cantidad }}</td><td class="monto">{{ m.total | currency }}</td></tr>
+              } @empty {
+                <tr><td colspan="3" class="text-muted text-center">Todavía no hay ventas en esta caja</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-body">
+          <h2 class="h5">Cerrar caja</h2>
+          <label class="form-label" for="contado">Efectivo contado</label>
+          <div class="input-group mb-2">
+            <span class="input-group-text">$</span>
+            <input id="contado" type="number" class="form-control" min="0"
+                   [ngModel]="efectivoContado()" (ngModelChange)="efectivoContado.set($event === '' ? null : +$event)">
+          </div>
+          @if (diferenciaPrevista() !== null) {
+            <p class="mb-2" [class.text-success]="diferenciaPrevista() === 0" [class.text-danger]="diferenciaPrevista()! < 0"
+               [class.text-warning]="diferenciaPrevista()! > 0">
+              @if (diferenciaPrevista() === 0) { <i class="bi bi-check"></i> Coincide con lo esperado }
+              @else if (diferenciaPrevista()! < 0) { Faltan {{ -diferenciaPrevista()! | currency }} }
+              @else { Sobran {{ diferenciaPrevista() | currency }} }
+            </p>
+          }
+          <label class="form-label" for="obs">Observaciones</label>
+          <textarea id="obs" class="form-control mb-3" rows="2" maxlength="255"
+                    [ngModel]="observaciones()" (ngModelChange)="observaciones.set($event)"></textarea>
+          <button class="btn btn-danger w-100" [disabled]="procesando()" (click)="cerrar()">
+            <i class="bi bi-lock"></i> Cerrar caja
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="text-center py-5"><span class="spinner-border"></span></div>
+}
+
+@if (auth.esAdmin() && historial().length) {
+  <div class="card mt-4">
+    <div class="card-body">
+      <h2 class="h5">Historial de cajas</h2>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>#</th><th>Apertura</th><th>Cierre</th><th class="text-end">Ventas</th>
+              <th class="text-end">Esperado</th><th class="text-end">Contado</th><th class="text-end">Diferencia</th><th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of historial(); track h.id) {
+              <tr>
+                <td>{{ h.id }}</td>
+                <td>{{ h.fechaApertura | date:'dd/MM/yy HH:mm' }}<br><small class="text-muted">{{ h.usuarioApertura }}</small></td>
+                <td>
+                  @if (h.abierta) { <span class="badge text-bg-success">Abierta</span> }
+                  @else { {{ h.fechaCierre | date:'dd/MM/yy HH:mm' }}<br><small class="text-muted">{{ h.usuarioCierre }}</small> }
+                </td>
+                <td class="monto">{{ h.totalVentas | currency }}</td>
+                <td class="monto">{{ h.efectivoEsperado | currency }}</td>
+                <td class="monto">{{ h.efectivoContado != null ? (h.efectivoContado | currency) : '—' }}</td>
+                <td class="monto" [class.text-danger]="(h.diferencia ?? 0) < 0" [class.text-success]="h.diferencia === 0">
+                  {{ h.diferencia != null ? (h.diferencia | currency) : '—' }}
+                </td>
+                <td><small>{{ h.observaciones }}</small></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}

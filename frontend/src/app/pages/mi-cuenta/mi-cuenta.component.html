@@ -1,0 +1,36 @@
+<h1 class="h3 mb-3"><i class="bi bi-person-circle"></i> Mi cuenta</h1>
+
+<div class="card" style="max-width: 440px;">
+  <div class="card-body">
+    <p class="mb-4">
+      <strong>{{ auth.usuario()?.nombre }}</strong>
+      <span class="badge text-bg-secondary ms-1">{{ auth.usuario()?.rol }}</span>
+    </p>
+
+    <h2 class="h5">Cambiar contraseña</h2>
+    <form [formGroup]="form" (ngSubmit)="cambiar()" novalidate>
+      <div class="mb-3">
+        <label class="form-label" for="actual">Contraseña actual</label>
+        <input id="actual" type="password" class="form-control" formControlName="contrasenaActual" autocomplete="current-password"
+               [class.is-invalid]="form.controls.contrasenaActual.touched && form.controls.contrasenaActual.invalid">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="nueva">Nueva contraseña</label>
+        <input id="nueva" type="password" class="form-control" formControlName="contrasenaNueva" autocomplete="new-password"
+               [class.is-invalid]="form.controls.contrasenaNueva.touched && form.controls.contrasenaNueva.invalid">
+        <div class="invalid-feedback">Mínimo 6 caracteres</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="repetida">Repetir nueva contraseña</label>
+        <input id="repetida" type="password" class="form-control" formControlName="repetida" autocomplete="new-password"
+               [class.is-invalid]="form.controls.repetida.touched && (form.controls.repetida.invalid || form.hasError('noCoinciden'))">
+        <div class="invalid-feedback">Las contraseñas no coinciden</div>
+      </div>
+
+      @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
+      @if (ok()) { <div class="alert alert-success py-2">Contraseña actualizada</div> }
+
+      <button type="submit" class="btn btn-primary" [disabled]="guardando()">Guardar</button>
+    </form>
+  </div>
+</div>

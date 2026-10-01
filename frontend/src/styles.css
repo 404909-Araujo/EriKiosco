@@ -1,0 +1,40 @@
+/* Estilos globales de EriKiosco (Bootstrap se carga desde angular.json) */
+body {
+  background-color: #f4f5f7;
+}
+
+.card {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+/* números alineados en tablas de montos */
+.monto {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* modal hecho con Angular (sin el JS de Bootstrap) */
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  z-index: 1050;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3rem 1rem;
+  overflow-y: auto;
+}
+
+.modal-fondo .modal-caja {
+  max-width: 560px;
+  width: 100%;
+  background-color: #fff;
+  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .25);
+}

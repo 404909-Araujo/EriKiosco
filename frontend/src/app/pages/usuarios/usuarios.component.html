@@ -1,0 +1,88 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-people"></i> Usuarios</h1>
+  <button class="btn btn-primary" (click)="nuevo()"><i class="bi bi-person-plus"></i> Nuevo usuario</button>
+</div>
+
+@if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" (click)="error.set('')"></button></div> }
+@if (aviso()) { <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div> }
+
+<div class="card">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          @for (u of usuarios(); track u.id) {
+            <tr [class.text-muted]="!u.activo">
+              <td class="fw-semibold">
+                {{ u.nombre }}
+                @if (u.id === auth.usuario()?.id) { <span class="badge text-bg-info ms-1">Vos</span> }
+              </td>
+              <td><span class="badge" [class.text-bg-dark]="u.rol === 'ADMIN'" [class.text-bg-light]="u.rol === 'CAJERO'">{{ u.rol }}</span></td>
+              <td>@if (u.activo) { <span class="badge text-bg-success">Activo</span> } @else { <span class="badge text-bg-secondary">Inactivo</span> }</td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" (click)="editar(u)" title="Editar"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-secondary ms-1" (click)="abrirReseteo(u)" title="Cambiar contraseña"><i class="bi bi-key"></i></button>
+                <button class="btn btn-sm ms-1" [class.btn-outline-secondary]="u.activo" [class.btn-outline-success]="!u.activo"
+                        (click)="cambiarEstado(u)">{{ u.activo ? 'Desactivar' : 'Activar' }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editando()) {
+  <div class="modal-fondo" (click)="editando.set(null)">
+    <div class="modal-caja card" (click)="$event.stopPropagation()">
+      <form class="card-body" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        <h2 class="h5 mb-3">{{ editando() === 'nuevo' ? 'Nuevo usuario' : 'Editar usuario' }}</h2>
+        <div class="mb-3">
+          <label class="form-label" for="nombre">Nombre de usuario</label>
+          <input id="nombre" class="form-control" formControlName="nombre" [class.is-invalid]="invalido('nombre')">
+          <div class="invalid-feedback">Obligatorio</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="rol">Rol</label>
+          <select id="rol" class="form-select" formControlName="rol">
+            <option value="CAJERO">Cajero: vende, maneja la caja y registra compras</option>
+            <option value="ADMIN">Admin: además administra todo y ve reportes</option>
+          </select>
+        </div>
+        @if (editando() === 'nuevo') {
+          <div class="mb-3">
+            <label class="form-label" for="clave">Contraseña</label>
+            <input id="clave" type="password" class="form-control" formControlName="contrasena" autocomplete="new-password"
+                   [class.is-invalid]="invalido('contrasena')">
+            <div class="invalid-feedback">Mínimo 6 caracteres</div>
+          </div>
+        }
+        @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="editando.set(null)">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (reseteando(); as u) {
+  <div class="modal-fondo" (click)="reseteando.set(null)">
+    <div class="modal-caja card" (click)="$event.stopPropagation()">
+      <form class="card-body" [formGroup]="formClave" (ngSubmit)="resetear()" novalidate>
+        <h2 class="h5 mb-3">Nueva contraseña para {{ u.nombre }}</h2>
+        <input type="password" class="form-control mb-3" formControlName="contrasenaNueva" autocomplete="new-password"
+               placeholder="Mínimo 6 caracteres"
+               [class.is-invalid]="formClave.controls.contrasenaNueva.touched && formClave.controls.contrasenaNueva.invalid">
+        @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="reseteando.set(null)">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardando()">Cambiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

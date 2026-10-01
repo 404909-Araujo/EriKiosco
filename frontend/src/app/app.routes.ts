@@ -1,0 +1,22 @@
+import { Routes } from '@angular/router';
+import { adminGuard, authGuard } from './core/guards';
+
+export const routes: Routes = [
+  { path: 'login', loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent) },
+
+  // cualquier usuario logueado
+  { path: 'venta', canActivate: [authGuard], loadComponent: () => import('./pages/venta/venta.component').then(m => m.VentaComponent) },
+  { path: 'caja', canActivate: [authGuard], loadComponent: () => import('./pages/caja/caja.component').then(m => m.CajaComponent) },
+  { path: 'ventas', canActivate: [authGuard], loadComponent: () => import('./pages/ventas/ventas.component').then(m => m.VentasComponent) },
+  { path: 'compras', canActivate: [authGuard], loadComponent: () => import('./pages/compras/compras.component').then(m => m.ComprasComponent) },
+  { path: 'mi-cuenta', canActivate: [authGuard], loadComponent: () => import('./pages/mi-cuenta/mi-cuenta.component').then(m => m.MiCuentaComponent) },
+
+  // solo ADMIN
+  { path: 'productos', canActivate: [adminGuard], loadComponent: () => import('./pages/productos/productos.component').then(m => m.ProductosComponent) },
+  { path: 'proveedores', canActivate: [adminGuard], loadComponent: () => import('./pages/proveedores/proveedores.component').then(m => m.ProveedoresComponent) },
+  { path: 'usuarios', canActivate: [adminGuard], loadComponent: () => import('./pages/usuarios/usuarios.component').then(m => m.UsuariosComponent) },
+  { path: 'reportes', canActivate: [adminGuard], loadComponent: () => import('./pages/reportes/reportes.component').then(m => m.ReportesComponent) },
+
+  { path: '', pathMatch: 'full', redirectTo: 'venta' },
+  { path: '**', redirectTo: 'venta' },
+];
