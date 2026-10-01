@@ -59,10 +59,10 @@ class VentasServiceImplTest {
     void registrarVenta_descuentaStockYCalculaTotalConPrecioDeLaBD() {
         VentasDto venta = service.create(pedido(new BigDecimal("3")));
 
-        assertEquals(new BigDecimal("2"), alfajor.getStockActual());
-        assertEquals(new BigDecimal("2550.00"), venta.getTotal());
+        assertValor("2", alfajor.getStockActual());
+        assertValor("2550.00", venta.getTotal());
         assertEquals(1, venta.getItems().size());
-        assertEquals(new BigDecimal("850.00"), venta.getItems().get(0).getPrecioUnitario());
+        assertValor("850.00", venta.getItems().get(0).getPrecioUnitario());
         assertTrue(venta.getActivo());
     }
 
@@ -71,7 +71,7 @@ class VentasServiceImplTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> service.create(pedido(new BigDecimal("6"))));
 
         assertTrue(ex.getMessage().contains("Stock insuficiente"));
-        assertEquals(new BigDecimal("5"), alfajor.getStockActual());
+        assertValor("5", alfajor.getStockActual());
         verify(ventasRepository, never()).save(any());
     }
 
@@ -91,7 +91,7 @@ class VentasServiceImplTest {
         VentasDto anulada = service.anular(99L);
 
         assertFalse(anulada.getActivo());
-        assertEquals(new BigDecimal("5"), alfajor.getStockActual());
+        assertValor("5", alfajor.getStockActual());
     }
 
     @Test
@@ -102,6 +102,11 @@ class VentasServiceImplTest {
         when(ventasRepository.findById(99L)).thenReturn(Optional.of(guardada));
 
         assertThrows(BusinessException.class, () -> service.anular(99L));
+    }
+
+    // compara BigDecimal por valor (5 == 5.00)
+    private static void assertValor(String esperado, BigDecimal real) {
+        assertEquals(0, new BigDecimal(esperado).compareTo(real), () -> "esperado " + esperado + " pero fue " + real);
     }
 
     private VentaRequestDto pedido(BigDecimal cantidad) {
