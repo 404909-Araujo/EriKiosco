@@ -81,7 +81,7 @@ public class ComprasServiceImpl implements ComprasService {
         compra.setActivo(true);
 
         BigDecimal total = BigDecimal.ZERO;
-        for (CompraRequestDto.Item item : request.getItems()) {
+        for (CompraRequestDto.ItemCompra item : request.getItems()) {
             ProductoEntity producto = productosRepository.findByIdParaActualizarStock(item.getProductoId())
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + item.getProductoId()));
             producto.setStockActual(producto.getStockActual().add(item.getCantidad()));

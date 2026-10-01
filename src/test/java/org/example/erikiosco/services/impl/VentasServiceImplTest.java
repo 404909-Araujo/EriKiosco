@@ -126,7 +126,7 @@ class VentasServiceImplTest {
     }
 
     private VentaRequestDto pedido(BigDecimal cantidad) {
-        VentaRequestDto.Item item = new VentaRequestDto.Item();
+        VentaRequestDto.ItemVenta item = new VentaRequestDto.ItemVenta();
         item.setProductoId(10L);
         item.setCantidad(cantidad);
 

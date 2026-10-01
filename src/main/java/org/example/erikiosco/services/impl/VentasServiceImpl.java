@@ -73,7 +73,7 @@ public class VentasServiceImpl implements VentasService {
         venta.setActivo(true);
 
         BigDecimal total = BigDecimal.ZERO;
-        for (VentaRequestDto.Item item : request.getItems()) {
+        for (VentaRequestDto.ItemVenta item : request.getItems()) {
             ProductoEntity producto = productosRepository.findByIdParaActualizarStock(item.getProductoId())
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + item.getProductoId()));
             if (!Boolean.TRUE.equals(producto.getActivo())) { // en la BD la columna admite NULL

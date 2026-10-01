@@ -1,0 +1,118 @@
+# EriKiosco
+
+API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja con arqueo y reportes.
+
+**Stack:** Java 17+ · Spring Boot 3.3 · Spring Security (JWT) · JPA/Hibernate · SQL Server · Flyway
+
+## Cómo levantarlo
+
+1. **Base de datos.** Necesitás SQL Server con una base `EriKiosco` y un usuario con permisos de `db_owner` sobre ella.
+   Las tablas las crea y actualiza Flyway solo, al arrancar (scripts en `src/main/resources/db/migration`).
+2. **Configuración.** Copiá `src/main/resources/application-local.properties.example` como
+   `application-local.properties` y completá la conexión y la clave JWT. Ese archivo no se versiona.
+   También se puede configurar con variables de entorno: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`.
+3. **Arrancar:**
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+4. **Probar:** abrí <http://localhost:8080/swagger-ui.html>, hacé login en `POST /usuarios/login`,
+   copiá el `token` de la respuesta y pegalo en el botón **Authorize**.
+
+> **Base vacía:** si no hay usuarios, nadie puede loguearse. Definí `ADMIN_NOMBRE` y `ADMIN_CONTRASENA`
+> (o `erikiosco.admin-inicial.*` en el archivo local) y al arrancar se crea ese primer ADMIN.
+
+## Roles
+
+| Puede… | CAJERO | ADMIN |
+|---|:---:|:---:|
+| Consultar productos y proveedores | ✔ | ✔ |
+| Abrir y cerrar la caja, ver la caja actual | ✔ | ✔ |
+| Registrar y consultar ventas y compras | ✔ | ✔ |
+| Ver su perfil y cambiar su contraseña | ✔ | ✔ |
+| Anular ventas y compras | | ✔ |
+| Gestionar usuarios, productos y proveedores | | ✔ |
+| Historial de cajas y reportes | | ✔ |
+
+Siempre tiene que quedar al menos un ADMIN activo.
+
+## Un día en el kiosco
+
+```http
+POST /usuarios/login           {"nombre": "...", "contrasena": "..."}   → token
+POST /caja/abrir               {"montoInicial": 10000}
+GET  /productos/codigo/7790001                                          → producto escaneado
+POST /ventas                   {"metodoPago": "EFECTIVO", "items": [{"productoId": 1, "cantidad": 2}]}
+GET  /caja/actual                                                       → totales en vivo
+POST /caja/cerrar              {"efectivoContado": 16700, "observaciones": "..."}  → arqueo
+```
+
+Reglas que aplica el servidor:
+
+- **Ventas.** El precio sale de la base, no del cliente, y el total lo calcula el servidor.
+  Se controla y descuenta el stock en una sola transacción: si un producto no alcanza, no se registra nada.
+  Hace falta una caja abierta.
+- **Compras.** Suman stock. El precio unitario es el costo que cobró el proveedor.
+- **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
+  Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
+- **Caja.** Solo puede haber una abierta. Al cerrar se compara el efectivo esperado
+  (monto inicial + ventas en efectivo) con el contado y se guarda la diferencia.
+- **Métodos de pago:** `EFECTIVO`, `DEBITO`, `CREDITO`, `TRANSFERENCIA`, `QR`.
+
+Todos los errores tienen el mismo formato:
+
+```json
+{ "timestamp": "...", "status": 409, "mensaje": "Stock insuficiente de Alfajor (disponible: 3)" }
+```
+
+| Código | Cuándo |
+|---|---|
+| 400 | Datos inválidos (con detalle por campo en `errores`) |
+| 401 | Sin token, token vencido o credenciales incorrectas |
+| 403 | El rol no tiene permiso |
+| 404 | No existe lo que se pidió |
+| 409 | Se viola una regla de negocio (stock, caja, nombre repetido…) |
+
+## Endpoints
+
+| Recurso | Endpoints |
+|---|---|
+| Usuarios | `POST /usuarios/login` · `GET /usuarios/me` · `PUT /usuarios/me/contrasena` · `GET/POST /usuarios` · `GET/PUT /usuarios/{id}` · `PUT /usuarios/{id}/contrasena` · `PATCH /usuarios/{id}/activar\|desactivar` |
+| Productos | `GET /productos?buscar=&soloActivos=` · `GET /productos/{id}` · `GET /productos/codigo/{codigo}` · `GET /productos/stock-bajo` · `POST /productos` · `PUT /productos/{id}` · `PATCH /productos/{id}/activar\|desactivar` |
+| Proveedores | `GET/POST /proveedores` · `GET/PUT /proveedores/{id}` · `PATCH /proveedores/{id}/activar\|desactivar` |
+| Ventas | `POST /ventas` · `GET /ventas?fecha=AAAA-MM-DD` · `GET /ventas/{id}` · `PATCH /ventas/{id}/anular` |
+| Compras | `POST /compras` · `GET /compras?fecha=AAAA-MM-DD` · `GET /compras/{id}` · `PATCH /compras/{id}/anular` |
+| Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja` · `GET /caja/{id}` |
+| Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |
+
+El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.
+
+## Tests
+
+```bash
+./mvnw test     # unitarios: rápidos, no necesitan base de datos
+./mvnw verify   # además los de integración, contra SQL Server
+```
+
+Los tests de integración usan la base **`EriKiosco_test`** (se puede cambiar con `DB_URL_TEST`). En cada corrida
+la vacían y la recrean con Flyway, y por seguridad se niegan a correr contra una base cuyo nombre no termine en `_test`.
+Para crearla una única vez:
+
+```sql
+CREATE DATABASE EriKiosco_test;
+USE EriKiosco_test;
+CREATE USER erikiosco_user FOR LOGIN erikiosco_user;
+ALTER ROLE db_owner ADD MEMBER erikiosco_user;
+```
+
+## Cambios en la base de datos
+
+Nunca se modifica la base a mano ni con Hibernate (`ddl-auto=none`). Cada cambio es un script nuevo
+`V<n>__descripcion.sql` en `src/main/resources/db/migration`. Flyway lo aplica una sola vez al arrancar y
+registra la versión en la tabla `flyway_schema_history`. Un script ya aplicado no se edita: se agrega otro.
+
+## Pendiente / ideas
+
+- Frontend (pantalla de venta rápida para el cajero y panel de administración)
+- Guardar el costo de cada producto para calcular márgenes
+- Registrar egresos de la caja (pagos a proveedores en efectivo, retiros)
+- Paginación en los listados de ventas y compras

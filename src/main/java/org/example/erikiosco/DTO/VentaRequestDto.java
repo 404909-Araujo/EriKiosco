@@ -24,10 +24,10 @@ public class VentaRequestDto {
 
     @NotEmpty(message = "La venta debe tener al menos un producto")
     @Valid
-    private List<Item> items;
+    private List<ItemVenta> items;
 
     @Data
-    public static class Item {
+    public static class ItemVenta {
         @NotNull
         private Long productoId;
 
