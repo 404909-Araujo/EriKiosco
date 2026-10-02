@@ -34,4 +34,9 @@ public class DetalleVentasEntity {
 
     @Column(name="total", nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
+
+    // si el renglón salió como parte de una promoción (NULL = venta normal)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name="id_promocion")
+    private PromocionEntity promocion;
 }

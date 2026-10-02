@@ -10,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,6 +35,8 @@ class FlujoKioscoIT {
     static long alfajorId;
     static long gaseosaId;
     static long ventaEfectivoId;
+    static long promocionId;
+    static long ventaPromoId;
 
     // ---------- autenticación ----------
 
@@ -264,7 +268,115 @@ class FlujoKioscoIT {
                 .andExpect(status().isConflict());
     }
 
+    // ---------- promociones (a esta altura: 19 alfajores, 0 gaseosas, caja cerrada) ----------
+
+    @Test
+    @Order(60)
+    void adminCreaUnaPromocion() throws Exception {
+        mvc.perform(json(con(tokenCajero, post("/compras")), """
+                        {"proveedorId":%d,"items":[{"productoId":%d,"cantidad":10,"precioUnitario":900}]}"""
+                        .formatted(proveedorId, gaseosaId)))
+                .andExpect(status().isCreated());
+
+        String merienda = """
+                {"nombre":"Merienda","precio":2500,"items":[
+                  {"productoId":%d,"cantidad":2},{"productoId":%d,"cantidad":1}]}""".formatted(alfajorId, gaseosaId);
+
+        mvc.perform(json(con(tokenCajero, post("/promociones")), merienda)).andExpect(status().isForbidden());
+
+        String respuesta = mvc.perform(json(con(tokenAdmin, post("/promociones")), merienda))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.precioRegular").value(3200.00)) // 2 x 850 + 1500
+                .andExpect(jsonPath("$.ahorro").value(700.00))
+                .andExpect(jsonPath("$.disponibles").value(9))         // la limitan los alfajores: 19 / 2
+                .andExpect(jsonPath("$.vigente").value(true))
+                .andReturn().getResponse().getContentAsString();
+        promocionId = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
+
+        mvc.perform(json(con(tokenAdmin, post("/promociones")), merienda)).andExpect(status().isConflict()); // nombre repetido
+        mvc.perform(con(tokenCajero, get("/promociones?soloVigentes=true"))).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    @Order(61)
+    void venderPromocionDescuentaElStockDeSusProductos() throws Exception {
+        mvc.perform(json(con(tokenCajero, post("/caja/abrir")), """
+                        {"montoInicial":0}"""))
+                .andExpect(status().isCreated());
+
+        String respuesta = mvc.perform(json(con(tokenCajero, post("/ventas")), ventaDePromo(2)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(5000.00)) // 2 x 2500
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[*].promocionNombre", everyItem(is("Merienda"))))
+                .andReturn().getResponse().getContentAsString();
+        ventaPromoId = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
+        // los renglones suman exactamente el precio promocional
+        List<Number> subtotales = JsonPath.read(respuesta, "$.items[*].subtotal");
+        org.junit.jupiter.api.Assertions.assertEquals(5000.0, subtotales.stream().mapToDouble(Number::doubleValue).sum(), 0.001);
+
+        stockDe(alfajorId, 15);
+        stockDe(gaseosaId, 8);
+    }
+
+    @Test
+    @Order(62)
+    void promocionSinStock_noSeVendeNiTocaElStock() throws Exception {
+        mvc.perform(json(con(tokenCajero, post("/ventas")), ventaDePromo(100)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje", containsString("Stock insuficiente")));
+        stockDe(alfajorId, 15);
+        stockDe(gaseosaId, 8);
+
+        mvc.perform(json(con(tokenCajero, post("/ventas")), """
+                        {"metodoPago":"QR"}"""))
+                .andExpect(status().isBadRequest()); // ni productos ni promociones
+    }
+
+    @Test
+    @Order(63)
+    void promocionDesactivada_noSeVende() throws Exception {
+        mvc.perform(con(tokenAdmin, patch("/promociones/" + promocionId + "/desactivar"))).andExpect(status().isNoContent());
+
+        mvc.perform(json(con(tokenCajero, post("/ventas")), ventaDePromo(1)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje", containsString("no está vigente")));
+        mvc.perform(con(tokenCajero, get("/promociones?soloVigentes=true"))).andExpect(jsonPath("$", hasSize(0)));
+
+        mvc.perform(con(tokenAdmin, patch("/promociones/" + promocionId + "/activar"))).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @Order(64)
+    void anularVentaConPromocionDevuelveElStock_yCierreDeCaja() throws Exception {
+        mvc.perform(con(tokenAdmin, patch("/ventas/" + ventaPromoId + "/anular"))).andExpect(status().isOk());
+        stockDe(alfajorId, 19);
+        stockDe(gaseosaId, 10);
+
+        mvc.perform(json(con(tokenCajero, post("/caja/cerrar")), """
+                        {"efectivoContado":0}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diferencia").value(0.00));
+    }
+
+    @Test
+    @Order(65)
+    void editarPromocion_cambiaSusProductos() throws Exception {
+        mvc.perform(json(con(tokenAdmin, put("/promociones/" + promocionId)), """
+                        {"nombre":"Merienda","precio":2000,"fechaHasta":"2000-01-01","items":[{"productoId":%d,"cantidad":3}]}"""
+                        .formatted(alfajorId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.precioRegular").value(2550.00)) // 3 x 850
+                .andExpect(jsonPath("$.vigente").value(false));        // venció en el 2000
+    }
+
     // ---------- helpers ----------
+
+    private static String ventaDePromo(int cantidad) {
+        return """
+                {"metodoPago":"QR","promociones":[{"promocionId":%d,"cantidad":%d}]}""".formatted(promocionId, cantidad);
+    }
 
     private String login(String nombre, String contrasena) throws Exception {
         String respuesta = mvc.perform(json(post("/usuarios/login"), """

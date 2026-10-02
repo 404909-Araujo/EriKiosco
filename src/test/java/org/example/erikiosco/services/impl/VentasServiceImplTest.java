@@ -11,6 +11,7 @@ import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.mappers.VentasMapper;
 import org.example.erikiosco.repository.CajaRepository;
 import org.example.erikiosco.repository.ProductosRepository;
+import org.example.erikiosco.repository.PromocionesRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.repository.VentasRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class VentasServiceImplTest {
         productosRepository = mock(ProductosRepository.class);
         cajaRepository = mock(CajaRepository.class);
         when(cajaRepository.findByFechaCierreIsNull()).thenReturn(Optional.of(new CajaEntity()));
-        service = new VentasServiceImpl(ventasRepository, usuariosRepository, productosRepository, cajaRepository, new VentasMapper());
+        service = new VentasServiceImpl(ventasRepository, usuariosRepository, productosRepository, mock(PromocionesRepository.class), cajaRepository, new VentasMapper());
 
         cajero = new UsuariosEntity();
         cajero.setId(1L);

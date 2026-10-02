@@ -12,4 +12,7 @@ public class DetalleDto {
     private BigDecimal cantidad;
     private BigDecimal precioUnitario;
     private BigDecimal subtotal;
+    /** Solo en ventas: la promoción de la que formó parte este renglón (null si se vendió suelto). */
+    private Long promocionId;
+    private String promocionNombre;
 }

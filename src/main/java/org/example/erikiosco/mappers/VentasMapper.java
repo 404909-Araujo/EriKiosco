@@ -29,6 +29,10 @@ public class VentasMapper {
         dto.setCantidad(detalle.getCantidad());
         dto.setPrecioUnitario(detalle.getPrecioUnitario());
         dto.setSubtotal(detalle.getTotal());
+        if (detalle.getPromocion() != null) {
+            dto.setPromocionId(detalle.getPromocion().getId());
+            dto.setPromocionNombre(detalle.getPromocion().getNombre());
+        }
         return dto;
     }
 }

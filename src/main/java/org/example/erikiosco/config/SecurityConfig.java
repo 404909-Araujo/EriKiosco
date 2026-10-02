@@ -33,9 +33,9 @@ import java.util.List;
  * Quién puede hacer qué:
  * <ul>
  *   <li>Sin token: login, la página de inicio y la documentación (Swagger).</li>
- *   <li>Cualquier usuario logueado: consultar productos y proveedores, registrar y consultar
+ *   <li>Cualquier usuario logueado: consultar productos, promociones y proveedores, registrar y consultar
  *       ventas y compras, abrir/cerrar la caja y ver la actual, ver su perfil y cambiar su contraseña.</li>
- *   <li>Solo ADMIN: gestionar usuarios, productos y proveedores, anular ventas o compras,
+ *   <li>Solo ADMIN: gestionar usuarios, productos, promociones y proveedores, anular ventas o compras,
  *       ver el historial de cajas y los reportes.</li>
  * </ul>
  */
@@ -60,8 +60,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/caja", "/caja/*").hasRole("ADMIN")
                         .requestMatchers("/caja/**").authenticated()
                         .requestMatchers("/reportes/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/productos/**", "/proveedores/**").authenticated()
-                        .requestMatchers("/productos/**", "/proveedores/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/productos/**", "/proveedores/**", "/promociones/**").authenticated()
+                        .requestMatchers("/productos/**", "/proveedores/**", "/promociones/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
