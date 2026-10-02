@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -92,7 +92,7 @@ public class PromocionesServiceImpl implements PromocionesService {
         promo.setFechaHasta(dto.getFechaHasta());
 
         // cantidades pedidas por producto (no se permite repetir un producto)
-        Map<Long, BigDecimal> pedidos = new HashMap<>();
+        Map<Long, BigDecimal> pedidos = new LinkedHashMap<>(); // conserva el orden en que se cargaron
         for (PromocionRequestDto.ProductoDePromocion item : dto.getItems()) {
             if (pedidos.put(item.getProductoId(), item.getCantidad().setScale(2, RoundingMode.HALF_UP)) != null) {
                 throw new BusinessException("Hay un producto repetido en la promoción: sumá las cantidades en un solo renglón");

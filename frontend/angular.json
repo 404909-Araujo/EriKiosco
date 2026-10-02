@@ -78,6 +78,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "pruebas": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.pruebas.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -90,6 +101,9 @@
             },
             "development": {
               "buildTarget": "frontend:build:development"
+            },
+            "pruebas": {
+              "buildTarget": "frontend:build:pruebas"
             }
           },
           "defaultConfiguration": "development"

@@ -6,7 +6,10 @@ import { MetodoPago, Venta } from '../models';
 
 export interface NuevaVenta {
   metodoPago: MetodoPago;
+  /** Productos sueltos. */
   items: { productoId: number; cantidad: number }[];
+  /** Promociones completas. */
+  promociones: { promocionId: number; cantidad: number }[];
 }
 
 @Injectable({ providedIn: 'root' })

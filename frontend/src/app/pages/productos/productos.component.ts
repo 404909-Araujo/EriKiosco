@@ -5,10 +5,11 @@ import { Producto, Proveedor } from '../../core/models';
 import { ProductoForm, ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
+import { PromocionesComponent } from './promociones.component';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe],
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PromocionesComponent],
   templateUrl: './productos.component.html',
 })
 export class ProductosComponent implements OnInit {
@@ -19,6 +20,7 @@ export class ProductosComponent implements OnInit {
   proveedores = signal<Proveedor[]>([]);
   buscar = signal('');
   soloStockBajo = signal(false);
+  pestana = signal<'productos' | 'promociones'>('productos');
   error = signal('');
   errorModal = signal('');
   guardando = signal(false);

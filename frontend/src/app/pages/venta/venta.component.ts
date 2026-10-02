@@ -2,16 +2,17 @@ import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } fr
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Caja, METODOS_PAGO, MetodoPago, Producto, Venta, nombreMetodo } from '../../core/models';
+import { Caja, METODOS_PAGO, MetodoPago, Producto, Promocion, Venta, nombreMetodo } from '../../core/models';
 import { ProductosService } from '../../core/services/productos.service';
-import { VentasService } from '../../core/services/ventas.service';
+import { PromocionesService } from '../../core/services/promociones.service';
+import { NuevaVenta, VentasService } from '../../core/services/ventas.service';
 import { CajaService } from '../../core/services/caja.service';
 import { mensajeDeError } from '../../core/errores';
 
-interface Renglon {
-  producto: Producto;
-  cantidad: number;
-}
+/** Un renglón del carrito: un producto suelto o una promoción (combo). */
+type Renglon =
+  | { tipo: 'producto'; producto: Producto; cantidad: number }
+  | { tipo: 'promo'; promo: Promocion; cantidad: number };
 
 @Component({
   selector: 'app-venta',
@@ -20,6 +21,7 @@ interface Renglon {
 })
 export class VentaComponent implements OnInit {
   private productosService = inject(ProductosService);
+  private promocionesService = inject(PromocionesService);
   private ventasService = inject(VentasService);
   private cajaService = inject(CajaService);
 
@@ -30,6 +32,7 @@ export class VentaComponent implements OnInit {
 
   caja = signal<Caja | null | undefined>(undefined); // undefined = cargando
   productos = signal<Producto[]>([]);
+  promociones = signal<Promocion[]>([]);
   busqueda = signal('');
   carrito = signal<Renglon[]>([]);
   metodo = signal<MetodoPago>('EFECTIVO');
@@ -49,8 +52,44 @@ export class VentaComponent implements OnInit {
       .slice(0, 30);
   });
 
-  total = computed(() => this.carrito().reduce((s, r) => s + r.producto.precio * r.cantidad, 0));
+  /** Promociones vigentes que coinciden con lo escrito (por su nombre o el de sus productos). */
+  promosFiltradas = computed(() => {
+    const texto = this.busqueda().trim().toLowerCase();
+    if (!texto) return this.promociones();
+    return this.promociones().filter(p => p.nombre.toLowerCase().includes(texto)
+      || p.items.some(i => i.productoNombre.toLowerCase().includes(texto)));
+  });
+
+  total = computed(() => this.carrito().reduce((s, r) => s + this.precio(r) * r.cantidad, 0));
   cantidadItems = computed(() => this.carrito().reduce((s, r) => s + r.cantidad, 0));
+  ahorroPromos = computed(() => this.carrito().reduce((s, r) => s + (r.tipo === 'promo' ? r.promo.ahorro * r.cantidad : 0), 0));
+
+  /**
+   * Productos para los que no alcanza el stock sumando todo el carrito:
+   * los sueltos más los que van dentro de cada promoción.
+   */
+  faltantes = computed(() => {
+    const necesario = new Map<number, { nombre: string; cantidad: number; stock: number }>();
+    const sumar = (id: number, nombre: string, cantidad: number, stock: number) => {
+      const actual = necesario.get(id);
+      // el stock más nuevo es el de la lista de productos (se recarga después de cada venta)
+      const stockActual = this.productos().find(p => p.id === id)?.stockActual ?? stock;
+      necesario.set(id, { nombre, stock: stockActual, cantidad: (actual?.cantidad ?? 0) + cantidad });
+    };
+    for (const r of this.carrito()) {
+      if (r.tipo === 'producto') {
+        sumar(r.producto.id, r.producto.nombre, r.cantidad, r.producto.stockActual);
+      } else {
+        for (const i of r.promo.items) {
+          sumar(i.productoId, i.productoNombre, i.cantidad * r.cantidad, i.stockActual);
+        }
+      }
+    }
+    return [...necesario.values()]
+      .filter(n => n.cantidad > n.stock)
+      .map(n => `${n.nombre}: necesitás ${n.cantidad} y hay ${n.stock}`);
+  });
+
   vuelto = computed(() => {
     const paga = this.pagaCon();
     return this.metodo() === 'EFECTIVO' && paga != null ? paga - this.total() : null;
@@ -58,15 +97,37 @@ export class VentaComponent implements OnInit {
   puedeCobrar = computed(() =>
     !!this.caja() && this.carrito().length > 0 && !this.cobrando()
     && this.carrito().every(r => r.cantidad > 0)
+    && this.faltantes().length === 0
     && (this.vuelto() === null || this.vuelto()! >= 0));
 
   ngOnInit(): void {
-    this.cargarProductos();
+    this.cargarCatalogo();
     this.cajaService.actual().subscribe({
       next: c => this.caja.set(c),
       error: err => { this.caja.set(null); this.error.set(mensajeDeError(err)); },
     });
   }
+
+  // ---------- datos de cada renglón ----------
+
+  nombre(r: Renglon): string {
+    return r.tipo === 'producto' ? r.producto.nombre : r.promo.nombre;
+  }
+
+  precio(r: Renglon): number {
+    return r.tipo === 'producto' ? r.producto.precio : r.promo.precio;
+  }
+
+  clave(r: Renglon): string {
+    return r.tipo === 'producto' ? `p${r.producto.id}` : `c${r.promo.id}`;
+  }
+
+  /** "2 × Alfajor + 1 × Gaseosa" */
+  contenido(p: Promocion): string {
+    return p.items.map(i => `${i.cantidad} × ${i.productoNombre}`).join(' + ');
+  }
+
+  // ---------- acciones ----------
 
   /** Enter en el buscador: si es un código de barras exacto, agrega el producto directo. */
   alPresionarEnter(): void {
@@ -78,7 +139,7 @@ export class VentaComponent implements OnInit {
       return;
     }
     const resultados = this.filtrados();
-    if (resultados.length === 1) {
+    if (resultados.length === 1 && this.promosFiltradas().length === 0) {
       this.agregar(resultados[0]);
       return;
     }
@@ -92,40 +153,18 @@ export class VentaComponent implements OnInit {
   }
 
   agregar(producto: Producto): void {
-    this.error.set('');
-    this.ultimaVenta.set(null);
-    const enCarrito = this.carrito().find(r => r.producto.id === producto.id);
-    const cantidad = (enCarrito?.cantidad ?? 0) + 1;
-    if (cantidad > producto.stockActual) {
-      this.error.set(`No hay más stock de ${producto.nombre} (disponible: ${producto.stockActual})`);
-      return;
-    }
-    if (enCarrito) {
-      this.cambiarCantidad(enCarrito, cantidad);
-    } else {
-      this.carrito.update(c => [...c, { producto, cantidad: 1 }]);
-    }
-    this.limpiarBuscador();
+    this.sumarAlCarrito(r => r.tipo === 'producto' && r.producto.id === producto.id,
+      { tipo: 'producto', producto, cantidad: 1 });
   }
 
-  /**
-   * Un lector de código de barras tipea y presiona Enter tan rápido que Angular puede no llegar a
-   * enterarse del texto: si solo se pusiera la señal en '', no detectaría el cambio y el input
-   * quedaría con el código viejo. Por eso también se limpia el elemento directamente.
-   */
-  private limpiarBuscador(): void {
-    this.busqueda.set('');
-    const input = this.buscador()?.nativeElement;
-    if (input) input.value = '';
-    this.enfocarBuscador();
+  agregarPromo(promo: Promocion): void {
+    this.sumarAlCarrito(r => r.tipo === 'promo' && r.promo.id === promo.id,
+      { tipo: 'promo', promo, cantidad: 1 });
   }
 
   cambiarCantidad(renglon: Renglon, cantidad: number): void {
-    if (cantidad > renglon.producto.stockActual) {
-      this.error.set(`No hay más stock de ${renglon.producto.nombre} (disponible: ${renglon.producto.stockActual})`);
-      cantidad = renglon.producto.stockActual;
-    }
-    if (cantidad <= 0) {
+    if (renglon.tipo === 'promo') cantidad = Math.floor(cantidad); // las promociones se venden enteras
+    if (!(cantidad > 0)) {
       this.quitar(renglon);
       return;
     }
@@ -148,29 +187,61 @@ export class VentaComponent implements OnInit {
     this.cobrando.set(true);
     this.error.set('');
     const vuelto = this.vuelto();
-    this.ventasService.registrar({
-      metodoPago: this.metodo(),
-      items: this.carrito().map(r => ({ productoId: r.producto.id, cantidad: r.cantidad })),
-    }).subscribe({
+    const items: NuevaVenta['items'] = [];
+    const promociones: NuevaVenta['promociones'] = [];
+    for (const r of this.carrito()) {
+      if (r.tipo === 'producto') items.push({ productoId: r.producto.id, cantidad: r.cantidad });
+      else promociones.push({ promocionId: r.promo.id, cantidad: r.cantidad });
+    }
+    this.ventasService.registrar({ metodoPago: this.metodo(), items, promociones }).subscribe({
       next: venta => {
         this.ultimaVenta.set({ venta, vuelto });
         this.carrito.set([]);
         this.pagaCon.set(null);
         this.metodo.set('EFECTIVO');
         this.cobrando.set(false);
-        this.cargarProductos(); // el stock cambió
+        this.cargarCatalogo(); // el stock cambió
         this.enfocarBuscador();
       },
       error: err => {
         this.error.set(mensajeDeError(err));
         this.cobrando.set(false);
+        this.cargarCatalogo(); // por si el stock cambió desde otra caja
       },
     });
   }
 
-  private cargarProductos(): void {
+  private sumarAlCarrito(esElMismo: (r: Renglon) => boolean, nuevo: Renglon): void {
+    this.error.set('');
+    this.ultimaVenta.set(null);
+    const enCarrito = this.carrito().find(esElMismo);
+    if (enCarrito) {
+      this.cambiarCantidad(enCarrito, enCarrito.cantidad + 1);
+    } else {
+      this.carrito.update(c => [...c, nuevo]);
+    }
+    this.limpiarBuscador();
+  }
+
+  /**
+   * Un lector de código de barras tipea y presiona Enter tan rápido que Angular puede no llegar a
+   * enterarse del texto: si solo se pusiera la señal en '', no detectaría el cambio y el input
+   * quedaría con el código viejo. Por eso también se limpia el elemento directamente.
+   */
+  private limpiarBuscador(): void {
+    this.busqueda.set('');
+    const input = this.buscador()?.nativeElement;
+    if (input) input.value = '';
+    this.enfocarBuscador();
+  }
+
+  private cargarCatalogo(): void {
     this.productosService.listar('', true).subscribe({
       next: p => this.productos.set(p),
+      error: err => this.error.set(mensajeDeError(err)),
+    });
+    this.promocionesService.listar(true).subscribe({
+      next: p => this.promociones.set(p),
       error: err => this.error.set(mensajeDeError(err)),
     });
   }

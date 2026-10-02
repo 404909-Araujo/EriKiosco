@@ -4,8 +4,27 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "start"
+      ],
       "port": 4200
+    },
+    {
+      "name": "frontend-pruebas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "start",
+        "--",
+        "--configuration",
+        "pruebas",
+        "--port",
+        "4201"
+      ],
+      "port": 4201
     }
   ]
 }

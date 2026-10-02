@@ -52,12 +52,42 @@ export interface Producto {
   idProveedor: number;
 }
 
+export interface ProductoEnPromocion {
+  productoId: number;
+  productoNombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  stockActual: number;
+  productoActivo: boolean;
+}
+
+/** Combo de productos a precio fijo. */
+export interface Promocion {
+  id: number;
+  nombre: string;
+  precio: number;
+  fechaDesde: string | null;
+  fechaHasta: string | null;
+  activo: boolean;
+  /** Activa y dentro de sus fechas hoy. */
+  vigente: boolean;
+  /** Lo que costarían sus productos comprados sueltos. */
+  precioRegular: number;
+  ahorro: number;
+  /** Cuántas se pueden vender ahora según el stock. */
+  disponibles: number;
+  items: ProductoEnPromocion[];
+}
+
 export interface Detalle {
   productoId: number;
   productoNombre: string;
   cantidad: number;
   precioUnitario: number;
   subtotal: number;
+  /** Solo en ventas: la promoción de la que formó parte el renglón (null si se vendió suelto). */
+  promocionId?: number | null;
+  promocionNombre?: string | null;
 }
 
 export interface Venta {

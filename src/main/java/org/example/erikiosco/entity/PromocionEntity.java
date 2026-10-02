@@ -38,6 +38,7 @@ public class PromocionEntity {
     private Boolean activo = true;
 
     @OneToMany(mappedBy = "promocion", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
     private List<PromocionProductoEntity> productos = new ArrayList<>();
 
     public void agregarProducto(PromocionProductoEntity item) {

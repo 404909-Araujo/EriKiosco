@@ -25,12 +25,12 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 
 | Puede… | CAJERO | ADMIN |
 |---|:---:|:---:|
-| Consultar productos y proveedores | ✔ | ✔ |
+| Consultar productos, promociones y proveedores | ✔ | ✔ |
 | Abrir y cerrar la caja, ver la caja actual | ✔ | ✔ |
 | Registrar y consultar ventas y compras | ✔ | ✔ |
 | Ver su perfil y cambiar su contraseña | ✔ | ✔ |
 | Anular ventas y compras | | ✔ |
-| Gestionar usuarios, productos y proveedores | | ✔ |
+| Gestionar usuarios, productos, promociones y proveedores | | ✔ |
 | Historial de cajas y reportes | | ✔ |
 
 Siempre tiene que quedar al menos un ADMIN activo.
@@ -41,7 +41,8 @@ Siempre tiene que quedar al menos un ADMIN activo.
 POST /usuarios/login           {"nombre": "...", "contrasena": "..."}   → token
 POST /caja/abrir               {"montoInicial": 10000}
 GET  /productos/codigo/7790001                                          → producto escaneado
-POST /ventas                   {"metodoPago": "EFECTIVO", "items": [{"productoId": 1, "cantidad": 2}]}
+POST /ventas                   {"metodoPago": "EFECTIVO", "items": [{"productoId": 1, "cantidad": 2}],
+                                "promociones": [{"promocionId": 1, "cantidad": 1}]}
 GET  /caja/actual                                                       → totales en vivo
 POST /caja/cerrar              {"efectivoContado": 16700, "observaciones": "..."}  → arqueo
 ```
@@ -51,6 +52,9 @@ Reglas que aplica el servidor:
 - **Ventas.** El precio sale de la base, no del cliente, y el total lo calcula el servidor.
   Se controla y descuenta el stock en una sola transacción: si un producto no alcanza, no se registra nada.
   Hace falta una caja abierta.
+- **Promociones.** Un combo de productos a precio fijo, con vigencia opcional. Al venderla se descuenta el stock de
+  cada producto, y el precio promocional se reparte entre los renglones en proporción al precio regular
+  (así anular la venta y los reportes por producto siguen funcionando igual).
 - **Compras.** Suman stock. El precio unitario es el costo que cobró el proveedor.
 - **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
   Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
@@ -78,6 +82,7 @@ Todos los errores tienen el mismo formato:
 |---|---|
 | Usuarios | `POST /usuarios/login` · `GET /usuarios/me` · `PUT /usuarios/me/contrasena` · `GET/POST /usuarios` · `GET/PUT /usuarios/{id}` · `PUT /usuarios/{id}/contrasena` · `PATCH /usuarios/{id}/activar\|desactivar` |
 | Productos | `GET /productos?buscar=&soloActivos=` · `GET /productos/{id}` · `GET /productos/codigo/{codigo}` · `GET /productos/stock-bajo` · `POST /productos` · `PUT /productos/{id}` · `PATCH /productos/{id}/activar\|desactivar` |
+| Promociones | `GET /promociones?soloVigentes=` · `GET /promociones/{id}` · `POST /promociones` · `PUT /promociones/{id}` · `PATCH /promociones/{id}/activar|desactivar` |
 | Proveedores | `GET/POST /proveedores` · `GET/PUT /proveedores/{id}` · `PATCH /proveedores/{id}/activar\|desactivar` |
 | Ventas | `POST /ventas` · `GET /ventas?fecha=AAAA-MM-DD` · `GET /ventas/{id}` · `PATCH /ventas/{id}/anular` |
 | Compras | `POST /compras` · `GET /compras?fecha=AAAA-MM-DD` · `GET /compras/{id}` · `PATCH /compras/{id}/anular` |
@@ -93,7 +98,7 @@ En `frontend/` hay una aplicación **Angular 19 + Bootstrap 5** para usar el sis
 - **Venta rápida:** escanear o buscar productos, carrito, método de pago y vuelto.
 - **Caja:** apertura, totales en vivo y cierre con arqueo.
 - **Historial** de ventas y compras, y registro de mercadería recibida.
-- **ADMIN:** productos (con alerta de stock bajo), proveedores, usuarios y reportes.
+- **ADMIN:** productos (con alerta de stock bajo) y promociones, proveedores, usuarios y reportes.
 
 ```bash
 cd frontend

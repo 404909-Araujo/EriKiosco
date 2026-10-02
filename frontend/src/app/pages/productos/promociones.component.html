@@ -1,0 +1,134 @@
+@if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" (click)="error.set('')"></button></div> }
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <p class="text-muted mb-0">Combos de productos a un precio especial. Al venderlos se descuenta el stock de cada producto.</p>
+      <button class="btn btn-primary" (click)="nueva()"><i class="bi bi-plus-lg"></i> Nueva promoción</button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr><th>Promoción</th><th>Incluye</th><th class="text-end">Precio</th><th class="text-end">Ahorro</th><th>Vigencia</th><th class="text-end">Disponibles</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (p of promociones(); track p.id) {
+            <tr [class.text-muted]="!p.vigente">
+              <td class="fw-semibold">{{ p.nombre }}</td>
+              <td><small>{{ contenido(p) }}</small></td>
+              <td class="monto">
+                {{ p.precio | currency }}
+                <div class="small text-muted text-decoration-line-through">{{ p.precioRegular | currency }}</div>
+              </td>
+              <td class="monto" [class.text-success]="p.ahorro > 0" [class.text-danger]="p.ahorro <= 0">
+                {{ p.ahorro | currency }}
+                @if (p.ahorro <= 0) { <i class="bi bi-exclamation-triangle-fill" title="La promoción no es más barata que comprar los productos sueltos"></i> }
+              </td>
+              <td>
+                <small>
+                  @if (!p.fechaDesde && !p.fechaHasta) { Siempre }
+                  @else {
+                    {{ p.fechaDesde ? (p.fechaDesde | date:'dd/MM/yy') : '…' }} – {{ p.fechaHasta ? (p.fechaHasta | date:'dd/MM/yy') : '…' }}
+                  }
+                </small>
+              </td>
+              <td class="monto">
+                {{ p.disponibles }}
+                @if (p.vigente && p.disponibles === 0) { <i class="bi bi-exclamation-triangle-fill text-warning" title="No hay stock para armar ni una"></i> }
+              </td>
+              <td>
+                @if (p.vigente) { <span class="badge text-bg-success">Vigente</span> }
+                @else if (!p.activo) { <span class="badge text-bg-secondary">Inactiva</span> }
+                @else { <span class="badge text-bg-warning">Fuera de fecha</span> }
+              </td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" (click)="editar(p)" title="Editar"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm ms-1" [class.btn-outline-secondary]="p.activo" [class.btn-outline-success]="!p.activo"
+                        (click)="cambiarEstado(p)">{{ p.activo ? 'Desactivar' : 'Activar' }}</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="text-center text-muted py-4">Todavía no hay promociones</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (editando()) {
+  <div class="modal-fondo" (click)="editando.set(null)">
+    <div class="modal-caja card" style="max-width: 640px;" (click)="$event.stopPropagation()">
+      <div class="card-body">
+        <h2 class="h5 mb-3">{{ editando() === 'nueva' ? 'Nueva promoción' : 'Editar promoción' }}</h2>
+
+        <div class="mb-3">
+          <label class="form-label" for="promoNombre">Nombre</label>
+          <input id="promoNombre" class="form-control" maxlength="60" placeholder="Ej: Combo merienda"
+                 [ngModel]="nombre()" (ngModelChange)="nombre.set($event)">
+        </div>
+
+        <label class="form-label">Productos que incluye</label>
+        @for (r of renglones(); track $index; let i = $index) {
+          <div class="d-flex gap-2 mb-2">
+            <select class="form-select" [attr.aria-label]="'Producto ' + (i + 1)"
+                    [ngModel]="r.productoId" (ngModelChange)="actualizar(i, 'productoId', $event)">
+              <option [ngValue]="null" disabled>Elegí un producto…</option>
+              @for (p of productosActivos(); track p.id) {
+                <option [ngValue]="p.id" [disabled]="yaElegido(p.id, i)">{{ p.nombre }} — {{ p.precio | currency }} (stock {{ p.stockActual | number:'1.0-2' }})</option>
+              }
+            </select>
+            <input type="number" class="form-control" style="max-width: 100px;" min="0" step="any" [attr.aria-label]="'Cantidad ' + (i + 1)"
+                   [ngModel]="r.cantidad" (ngModelChange)="actualizar(i, 'cantidad', $event)">
+            <button type="button" class="btn btn-outline-danger" [disabled]="renglones().length === 1" (click)="quitarRenglon(i)" title="Quitar">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        }
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" (click)="agregarRenglon()">
+          <i class="bi bi-plus"></i> Agregar producto
+        </button>
+
+        <div class="row g-3 align-items-end mb-3">
+          <div class="col-sm-5">
+            <label class="form-label" for="promoPrecio">Precio promocional</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input id="promoPrecio" type="number" class="form-control" min="0" step="any"
+                     [ngModel]="precio()" (ngModelChange)="precio.set($event === '' || $event === null ? null : +$event)">
+            </div>
+          </div>
+          <div class="col-sm-7">
+            <div class="small text-muted">Comprando suelto: {{ precioRegular() | currency }}</div>
+            @if (precio() !== null && precioRegular() > 0) {
+              @if (ahorro() > 0) {
+                <div class="text-success fw-semibold">El cliente ahorra {{ ahorro() | currency }}</div>
+              } @else {
+                <div class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle"></i> No es más barata que comprar suelto</div>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="promoDesde">Válida desde <small class="text-muted">(opcional)</small></label>
+            <input id="promoDesde" type="date" class="form-control" [ngModel]="fechaDesde()" (ngModelChange)="fechaDesde.set($event)">
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="promoHasta">Válida hasta <small class="text-muted">(opcional)</small></label>
+            <input id="promoHasta" type="date" class="form-control" [ngModel]="fechaHasta()" (ngModelChange)="fechaHasta.set($event)">
+          </div>
+        </div>
+
+        @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="editando.set(null)">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="guardar()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
