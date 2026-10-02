@@ -6,6 +6,9 @@
 @if (error()) {
   <div class="alert alert-danger">{{ error() }}</div>
 }
+@if (aviso()) {
+  <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div>
+}
 
 @if (cerrada(); as c) {
   <div class="alert" [class.alert-success]="c.diferencia === 0" [class.alert-warning]="c.diferencia !== 0">
@@ -117,7 +120,7 @@
           <thead>
             <tr>
               <th>#</th><th>Apertura</th><th>Cierre</th><th class="text-end">Ventas</th>
-              <th class="text-end">Esperado</th><th class="text-end">Contado</th><th class="text-end">Diferencia</th><th>Observaciones</th>
+              <th class="text-end">Esperado</th><th class="text-end">Contado</th><th class="text-end">Diferencia</th><th>Observaciones</th><th></th>
             </tr>
           </thead>
           <tbody>
@@ -136,10 +139,57 @@
                   {{ h.diferencia != null ? (h.diferencia | currency) : '—' }}
                 </td>
                 <td><small>{{ h.observaciones }}</small></td>
+                <td class="text-end">
+                  @if (!h.abierta) {
+                    <button class="btn btn-sm btn-outline-primary" (click)="abrirCorreccion(h)" title="Corregir contado y observaciones">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                  }
+                </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+}
+
+@if (corrigiendo(); as c) {
+  <div class="modal-fondo" (click)="corrigiendo.set(null)">
+    <div class="modal-caja card" (click)="$event.stopPropagation()">
+      <div class="card-body">
+        <h2 class="h5 mb-1">Corregir arqueo de la caja #{{ c.id }}</h2>
+        <p class="text-muted small">
+          Cerrada el {{ c.fechaCierre | date:'dd/MM/yy HH:mm' }} por {{ c.usuarioCierre }} ·
+          Efectivo esperado: <strong>{{ c.efectivoEsperado | currency }}</strong>
+        </p>
+
+        <label class="form-label" for="contadoCorregido">Efectivo contado</label>
+        <div class="input-group mb-2">
+          <span class="input-group-text">$</span>
+          <input id="contadoCorregido" type="number" class="form-control" min="0" step="any"
+                 [ngModel]="contadoCorregido()" (ngModelChange)="contadoCorregido.set($event === '' || $event === null ? null : +$event)">
+        </div>
+        @if (diferenciaCorregida() !== null) {
+          <p class="mb-2" [class.text-success]="diferenciaCorregida() === 0" [class.text-danger]="diferenciaCorregida()! < 0"
+             [class.text-warning]="diferenciaCorregida()! > 0">
+            @if (diferenciaCorregida() === 0) { <i class="bi bi-check"></i> Coincide con lo esperado }
+            @else if (diferenciaCorregida()! < 0) { Faltan {{ -diferenciaCorregida()! | currency }} }
+            @else { Sobran {{ diferenciaCorregida() | currency }} }
+          </p>
+        }
+
+        <label class="form-label" for="obsCorregidas">Observaciones</label>
+        <textarea id="obsCorregidas" class="form-control mb-3" rows="3" maxlength="255"
+                  [ngModel]="observacionesCorregidas()" (ngModelChange)="observacionesCorregidas.set($event)"></textarea>
+
+        @if (errorCorreccion()) { <div class="alert alert-danger py-2">{{ errorCorreccion() }}</div> }
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary" (click)="corrigiendo.set(null)">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="procesando()" (click)="guardarCorreccion()">Guardar</button>
+        </div>
       </div>
     </div>
   </div>

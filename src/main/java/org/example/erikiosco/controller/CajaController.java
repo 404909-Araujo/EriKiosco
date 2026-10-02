@@ -38,6 +38,12 @@ public class CajaController {
         return cajaService.cerrar(dto, UsuarioActual.id(jwt));
     }
 
+    /** Corrige el efectivo contado y las observaciones de una caja ya cerrada (solo ADMIN). */
+    @PutMapping("/{id}/arqueo")
+    public CajaDto corregirArqueo(@PathVariable Long id, @Valid @RequestBody CierreCajaDto dto) {
+        return cajaService.corregirArqueo(id, dto);
+    }
+
     /** Historial de cajas (solo ADMIN). */
     @GetMapping
     public List<CajaDto> historial() {

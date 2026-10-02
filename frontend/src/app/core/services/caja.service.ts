@@ -24,6 +24,11 @@ export class CajaService {
     return this.http.post<Caja>(`${this.url}/cerrar`, { efectivoContado, observaciones: observaciones || null });
   }
 
+  /** Corrige el efectivo contado y las observaciones de una caja ya cerrada (solo ADMIN). */
+  corregirArqueo(id: number, efectivoContado: number, observaciones: string): Observable<Caja> {
+    return this.http.put<Caja>(`${this.url}/${id}/arqueo`, { efectivoContado, observaciones: observaciones || null });
+  }
+
   historial(): Observable<Caja[]> {
     return this.http.get<Caja[]>(this.url);
   }

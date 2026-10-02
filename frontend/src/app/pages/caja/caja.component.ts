@@ -26,6 +26,20 @@ export class CajaComponent implements OnInit {
   procesando = signal(false);
   error = signal('');
 
+  // corrección del arqueo de una caja ya cerrada (desde el historial)
+  corrigiendo = signal<Caja | null>(null);
+  contadoCorregido = signal<number | null>(null);
+  observacionesCorregidas = signal('');
+  errorCorreccion = signal('');
+  aviso = signal('');
+
+  /** Diferencia que quedaría con el contado que se está corrigiendo. */
+  diferenciaCorregida = computed(() => {
+    const c = this.corrigiendo();
+    const contado = this.contadoCorregido();
+    return c && contado != null ? contado - c.efectivoEsperado : null;
+  });
+
   /** Diferencia que quedaría si se cierra con lo que se cargó como contado. */
   diferenciaPrevista = computed(() => {
     const c = this.caja();
@@ -63,6 +77,34 @@ export class CajaComponent implements OnInit {
       this.efectivoContado.set(null);
       this.observaciones.set('');
       this.cargarHistorial();
+    });
+  }
+
+  abrirCorreccion(c: Caja): void {
+    this.contadoCorregido.set(c.efectivoContado);
+    this.observacionesCorregidas.set(c.observaciones ?? '');
+    this.errorCorreccion.set('');
+    this.corrigiendo.set(c);
+  }
+
+  guardarCorreccion(): void {
+    const c = this.corrigiendo();
+    const contado = this.contadoCorregido();
+    if (!c) return;
+    if (contado == null || contado < 0) {
+      this.errorCorreccion.set('Ingresá el efectivo contado (0 o más)');
+      return;
+    }
+    this.procesando.set(true);
+    this.cajaService.corregirArqueo(c.id, contado, this.observacionesCorregidas()).subscribe({
+      next: () => {
+        this.corrigiendo.set(null);
+        this.procesando.set(false);
+        this.aviso.set(`Se actualizó el arqueo de la caja #${c.id}`);
+        this.cerrada.set(null);
+        this.cargarHistorial();
+      },
+      error: err => { this.errorCorreccion.set(mensajeDeError(err)); this.procesando.set(false); },
     });
   }
 

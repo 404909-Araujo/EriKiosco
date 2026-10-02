@@ -31,7 +31,7 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 | Ver su perfil y cambiar su contraseña | ✔ | ✔ |
 | Anular ventas y compras | | ✔ |
 | Gestionar usuarios, productos, promociones y proveedores | | ✔ |
-| Historial de cajas y reportes | | ✔ |
+| Historial de cajas (y corregir un arqueo ya cerrado) y reportes | | ✔ |
 
 Siempre tiene que quedar al menos un ADMIN activo.
 
@@ -59,7 +59,8 @@ Reglas que aplica el servidor:
 - **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
   Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
 - **Caja.** Solo puede haber una abierta. Al cerrar se compara el efectivo esperado
-  (monto inicial + ventas en efectivo) con el contado y se guarda la diferencia.
+  (monto inicial + ventas en efectivo) con el contado y se guarda la diferencia. Un ADMIN puede corregir después
+  el contado y las observaciones de una caja cerrada; la diferencia se recalcula.
 - **Métodos de pago:** `EFECTIVO`, `DEBITO`, `CREDITO`, `TRANSFERENCIA`, `QR`.
 
 Todos los errores tienen el mismo formato:
@@ -86,7 +87,7 @@ Todos los errores tienen el mismo formato:
 | Proveedores | `GET/POST /proveedores` · `GET/PUT /proveedores/{id}` · `PATCH /proveedores/{id}/activar\|desactivar` |
 | Ventas | `POST /ventas` · `GET /ventas?fecha=AAAA-MM-DD` · `GET /ventas/{id}` · `PATCH /ventas/{id}/anular` |
 | Compras | `POST /compras` · `GET /compras?fecha=AAAA-MM-DD` · `GET /compras/{id}` · `PATCH /compras/{id}/anular` |
-| Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja` · `GET /caja/{id}` |
+| Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja` · `GET /caja/{id}` · `PUT /caja/{id}/arqueo` |
 | Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |
 
 El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.

@@ -58,6 +58,7 @@ public class SecurityConfig {
                         .requestMatchers("/ventas/**", "/compras/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/caja/actual").authenticated()
                         .requestMatchers(HttpMethod.GET, "/caja", "/caja/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/caja/*/arqueo").hasRole("ADMIN")
                         .requestMatchers("/caja/**").authenticated()
                         .requestMatchers("/reportes/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/proveedores/**", "/promociones/**").authenticated()

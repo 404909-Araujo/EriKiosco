@@ -73,6 +73,25 @@ public class CajaServiceImpl implements CajaService {
     }
 
     @Override
+    @Transactional
+    public CajaDto corregirArqueo(Long id, CierreCajaDto dto) {
+        CajaEntity caja = cajaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("No existe la caja " + id));
+        if (caja.estaAbierta()) {
+            throw new BusinessException("La caja " + id + " todavía está abierta: el arqueo se carga al cerrarla");
+        }
+        // el esperado se recalcula por si se anuló alguna venta de esa caja después del cierre
+        BigDecimal esperado = efectivoEsperado(caja, ventasRepository.totalesPorMetodoDeCaja(caja.getId()));
+        BigDecimal contado = dto.getEfectivoContado().setScale(2, RoundingMode.HALF_UP);
+
+        caja.setEfectivoEsperado(esperado);
+        caja.setEfectivoContado(contado);
+        caja.setDiferencia(contado.subtract(esperado));
+        caja.setObservaciones(dto.getObservaciones());
+        return toDTO(caja);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<CajaDto> findAll() {
         return cajaRepository.findAllByOrderByFechaAperturaDesc().stream().map(this::toDTO).toList();

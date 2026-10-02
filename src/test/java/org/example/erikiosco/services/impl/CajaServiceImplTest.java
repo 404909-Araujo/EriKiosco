@@ -68,6 +68,33 @@ class CajaServiceImplTest {
     }
 
     @Test
+    void corregirArqueo_deCajaCerrada_recalculaLaDiferencia() {
+        caja.setFechaCierre(LocalDateTime.now());
+        caja.setEfectivoContado(new BigDecimal("0.00")); // se habían olvidado de cargarlo
+        when(cajaRepository.findById(7L)).thenReturn(Optional.of(caja));
+        when(ventasRepository.totalesPorMetodoDeCaja(7L)).thenReturn(List.of(
+                new TotalPorMetodoDto(MetodoPago.EFECTIVO, 3L, new BigDecimal("5000.00"))));
+
+        CierreCajaDto correccion = new CierreCajaDto();
+        correccion.setEfectivoContado(new BigDecimal("15100"));
+        correccion.setObservaciones("se contó al día siguiente");
+        CajaDto corregida = service.corregirArqueo(7L, correccion);
+
+        assertEquals(0, new BigDecimal("15000").compareTo(corregida.getEfectivoEsperado()));
+        assertEquals(0, new BigDecimal("100").compareTo(corregida.getDiferencia())); // sobran 100
+        assertEquals("se contó al día siguiente", corregida.getObservaciones());
+    }
+
+    @Test
+    void corregirArqueo_deCajaAbierta_falla() {
+        when(cajaRepository.findById(7L)).thenReturn(Optional.of(caja)); // sin fecha de cierre
+        CierreCajaDto correccion = new CierreCajaDto();
+        correccion.setEfectivoContado(BigDecimal.TEN);
+
+        assertThrows(BusinessException.class, () -> service.corregirArqueo(7L, correccion));
+    }
+
+    @Test
     void abrir_conOtraCajaAbierta_falla() {
         when(cajaRepository.findByFechaCierreIsNull()).thenReturn(Optional.of(caja));
         AperturaCajaDto apertura = new AperturaCajaDto();

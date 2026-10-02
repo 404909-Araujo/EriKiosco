@@ -371,6 +371,31 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.vigente").value(false));        // venció en el 2000
     }
 
+    // ---------- corrección de un arqueo ya cerrado ----------
+
+    @Test
+    @Order(70)
+    void adminCorrigeElArqueoDeUnaCajaCerrada() throws Exception {
+        // la primera caja del día se cerró con $50 de menos (esperado 5850, contado 5800)
+        String historial = mvc.perform(con(tokenAdmin, get("/caja"))).andReturn().getResponse().getContentAsString();
+        List<Number> ids = JsonPath.read(historial, "$[?(@.observaciones == \"faltan 50\")].id");
+        long cajaId = ids.get(0).longValue();
+        String correccion = """
+                {"efectivoContado":5850,"observaciones":"aparecieron los $50 en el recuento"}""";
+
+        mvc.perform(json(con(tokenCajero, put("/caja/" + cajaId + "/arqueo")), correccion))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(json(con(tokenAdmin, put("/caja/" + cajaId + "/arqueo")), correccion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.efectivoContado").value(5850.00))
+                .andExpect(jsonPath("$.diferencia").value(0.00))
+                .andExpect(jsonPath("$.observaciones").value("aparecieron los $50 en el recuento"))
+                .andExpect(jsonPath("$.abierta").value(false));
+
+        mvc.perform(json(con(tokenAdmin, put("/caja/999999/arqueo")), correccion)).andExpect(status().isNotFound());
+    }
+
     // ---------- helpers ----------
 
     private static String ventaDePromo(int cantidad) {
