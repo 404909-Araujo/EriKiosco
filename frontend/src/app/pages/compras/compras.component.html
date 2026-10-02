@@ -99,3 +99,11 @@
     </div>
   </div>
 </div>
+
+@if (anulando(); as c) {
+  <app-confirmacion titulo="¿Anular la compra #{{ c.id }}?" textoConfirmar="Anular compra" textoCancelar="No, volver" [peligro]="true"
+                    [procesando]="procesando()" (confirmar)="confirmarAnulacion()" (cancelar)="cerrarConfirmacion()">
+    Compra de <strong>{{ c.total | currency }}</strong> a {{ c.proveedorNombre }}.
+    Se descuenta del stock la mercadería que había entrado.
+  </app-confirmacion>
+}

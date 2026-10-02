@@ -5,11 +5,12 @@ import { AuthService } from '../../core/auth.service';
 import { Venta, nombreMetodo } from '../../core/models';
 import { VentasService } from '../../core/services/ventas.service';
 import { mensajeDeError } from '../../core/errores';
+import { ConfirmacionComponent } from '../../core/confirmacion.component';
 import { hoy } from '../../core/fechas';
 
 @Component({
   selector: 'app-ventas',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
   templateUrl: './ventas.component.html',
 })
 export class VentasComponent implements OnInit {
@@ -23,6 +24,9 @@ export class VentasComponent implements OnInit {
   cargando = signal(false);
   error = signal('');
   aviso = signal('');
+  /** Venta que se está por anular (mientras se muestra el cuadro de confirmación). */
+  anulando = signal<Venta | null>(null);
+  procesando = signal(false);
 
   total = computed(() => this.ventas().reduce((s, v) => s + v.total, 0));
 
@@ -43,11 +47,24 @@ export class VentasComponent implements OnInit {
     this.abierta.set(this.abierta() === id ? null : id);
   }
 
+  /** Pide confirmación antes de anular (se muestra un cuadro en la página). */
   anular(v: Venta): void {
-    if (!confirm(`¿Anular la venta #${v.id} por ${v.total}? El stock de sus productos vuelve al inventario.`)) return;
+    this.error.set('');
+    this.anulando.set(v);
+  }
+
+  confirmarAnulacion(): void {
+    const v = this.anulando();
+    if (!v) return;
+    this.procesando.set(true);
     this.ventasService.anular(v.id).subscribe({
-      next: () => { this.aviso.set(`Venta #${v.id} anulada`); this.cargar(); },
-      error: err => this.error.set(mensajeDeError(err)),
+      next: () => { this.cerrarConfirmacion(); this.aviso.set(`Venta #${v.id} anulada`); this.cargar(); },
+      error: err => { this.cerrarConfirmacion(); this.error.set(mensajeDeError(err)); },
     });
+  }
+
+  cerrarConfirmacion(): void {
+    this.anulando.set(null);
+    this.procesando.set(false);
   }
 }

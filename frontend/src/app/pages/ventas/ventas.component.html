@@ -64,3 +64,11 @@
     </div>
   </div>
 </div>
+
+@if (anulando(); as v) {
+  <app-confirmacion titulo="¿Anular la venta #{{ v.id }}?" textoConfirmar="Anular venta" textoCancelar="No, volver" [peligro]="true"
+                    [procesando]="procesando()" (confirmar)="confirmarAnulacion()" (cancelar)="cerrarConfirmacion()">
+    Venta de <strong>{{ v.total | currency }}</strong> ({{ nombreMetodo(v.metodoPago) }}) de las {{ v.fecha | date:'HH:mm' }}.
+    El stock de sus productos vuelve al inventario y la venta deja de contar en la caja y en los reportes.
+  </app-confirmacion>
+}

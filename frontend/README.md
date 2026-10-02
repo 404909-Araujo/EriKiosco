@@ -28,6 +28,7 @@ src/app/
     auth.interceptor.ts  agrega el token a cada pedido; si vence, vuelve al login
     guards.ts            authGuard (logueado) y adminGuard (solo ADMIN)
     errores.ts           convierte los errores de la API en mensajes
+    confirmacion.component.ts  cuadro "¿Estás seguro?" reutilizable (cerrar caja, anular venta/compra)
     services/            un servicio por recurso (productos, ventas, caja, …)
   pages/
     login/        venta/ (venta rápida)   caja/        ventas/      compras/

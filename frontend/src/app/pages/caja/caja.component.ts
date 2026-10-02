@@ -6,10 +6,11 @@ import { AuthService } from '../../core/auth.service';
 import { Caja, nombreMetodo } from '../../core/models';
 import { CajaService } from '../../core/services/caja.service';
 import { mensajeDeError } from '../../core/errores';
+import { ConfirmacionComponent } from '../../core/confirmacion.component';
 
 @Component({
   selector: 'app-caja',
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, ConfirmacionComponent],
   templateUrl: './caja.component.html',
 })
 export class CajaComponent implements OnInit {
@@ -25,6 +26,8 @@ export class CajaComponent implements OnInit {
   observaciones = signal('');
   procesando = signal(false);
   error = signal('');
+  /** Se está mostrando el cuadro "¿Cerrar la caja?". */
+  confirmandoCierre = signal(false);
 
   // corrección del arqueo de una caja ya cerrada (desde el historial)
   corrigiendo = signal<Caja | null>(null);
@@ -70,8 +73,15 @@ export class CajaComponent implements OnInit {
       this.error.set('Ingresá cuánto efectivo hay en la caja');
       return;
     }
-    if (!confirm('¿Cerrar la caja? Después no se pueden registrar más ventas en ella.')) return;
+    this.error.set('');
+    this.confirmandoCierre.set(true); // el cierre real se hace en confirmarCierre()
+  }
+
+  confirmarCierre(): void {
+    const contado = this.efectivoContado();
+    if (contado == null) return;
     this.ejecutar(this.cajaService.cerrar(contado, this.observaciones()), c => {
+      this.confirmandoCierre.set(false);
       this.cerrada.set(c);
       this.caja.set(null);
       this.efectivoContado.set(null);
@@ -129,7 +139,7 @@ export class CajaComponent implements OnInit {
     this.error.set('');
     obs.subscribe({
       next: c => { ok(c); this.procesando.set(false); },
-      error: err => { this.error.set(mensajeDeError(err)); this.procesando.set(false); },
+      error: err => { this.error.set(mensajeDeError(err)); this.procesando.set(false); this.confirmandoCierre.set(false); },
     });
   }
 }

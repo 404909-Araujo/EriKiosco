@@ -7,6 +7,7 @@ import { ComprasService } from '../../core/services/compras.service';
 import { ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
+import { ConfirmacionComponent } from '../../core/confirmacion.component';
 import { hoy } from '../../core/fechas';
 
 interface RenglonCompra {
@@ -17,7 +18,7 @@ interface RenglonCompra {
 
 @Component({
   selector: 'app-compras',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
   templateUrl: './compras.component.html',
 })
 export class ComprasComponent implements OnInit {
@@ -38,6 +39,9 @@ export class ComprasComponent implements OnInit {
   guardando = signal(false);
   error = signal('');
   aviso = signal('');
+  /** Compra que se está por anular (mientras se muestra el cuadro de confirmación). */
+  anulando = signal<Compra | null>(null);
+  procesando = signal(false);
 
   proveedoresActivos = computed(() => this.proveedores().filter(p => p.activo));
   totalNueva = computed(() => this.renglones().reduce((s, r) => s + (r.cantidad ?? 0) * (r.precioUnitario ?? 0), 0));
@@ -94,12 +98,25 @@ export class ComprasComponent implements OnInit {
     });
   }
 
+  /** Pide confirmación antes de anular (se muestra un cuadro en la página). */
   anular(c: Compra): void {
-    if (!confirm(`¿Anular la compra #${c.id}? Se descuenta del stock lo que había entrado.`)) return;
+    this.error.set('');
+    this.anulando.set(c);
+  }
+
+  confirmarAnulacion(): void {
+    const c = this.anulando();
+    if (!c) return;
+    this.procesando.set(true);
     this.comprasService.anular(c.id).subscribe({
-      next: () => { this.aviso.set(`Compra #${c.id} anulada`); this.cargar(); },
-      error: err => this.error.set(mensajeDeError(err)),
+      next: () => { this.cerrarConfirmacion(); this.aviso.set(`Compra #${c.id} anulada`); this.cargar(); },
+      error: err => { this.cerrarConfirmacion(); this.error.set(mensajeDeError(err)); },
     });
+  }
+
+  cerrarConfirmacion(): void {
+    this.anulando.set(null);
+    this.procesando.set(false);
   }
 
   private renglonVacio(): RenglonCompra {

@@ -194,3 +194,25 @@
     </div>
   </div>
 }
+
+@if (confirmandoCierre() && caja(); as c) {
+  <app-confirmacion titulo="¿Cerrar la caja #{{ c.id }}?" textoConfirmar="Cerrar caja" [peligro]="true" [procesando]="procesando()"
+                    (confirmar)="confirmarCierre()" (cancelar)="confirmandoCierre.set(false)">
+    <table class="table table-sm mb-2">
+      <tr><td>Efectivo esperado</td><td class="monto">{{ c.efectivoEsperado | currency }}</td></tr>
+      <tr><td>Efectivo contado</td><td class="monto">{{ efectivoContado() | currency }}</td></tr>
+      <tr class="fw-semibold" [class.text-success]="diferenciaPrevista() === 0" [class.text-danger]="diferenciaPrevista()! < 0"
+          [class.text-warning]="diferenciaPrevista()! > 0">
+        <td>
+          @if (diferenciaPrevista() === 0) { Sin diferencias }
+          @else if (diferenciaPrevista()! < 0) { Faltan }
+          @else { Sobran }
+        </td>
+        <td class="monto">
+          @if (diferenciaPrevista() !== 0) { {{ (diferenciaPrevista()! < 0 ? -diferenciaPrevista()! : diferenciaPrevista()) | currency }} }
+        </td>
+      </tr>
+    </table>
+    Después de cerrarla no se pueden registrar más ventas en esta caja.
+  </app-confirmacion>
+}
