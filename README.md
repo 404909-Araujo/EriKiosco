@@ -21,6 +21,11 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 > **Base vacía:** si no hay usuarios, nadie puede loguearse. Definí `ADMIN_NOMBRE` y `ADMIN_CONTRASENA`
 > (o `erikiosco.admin-inicial.*` en el archivo local) y al arrancar se crea ese primer ADMIN.
 
+## En la nube
+
+La versión para usar desde la Chromebook (o cualquier navegador) va en un contenedor Docker con PostgreSQL.
+Pasos, proveedores y costos: [docs/PUBLICAR.md](docs/PUBLICAR.md). Manual para quien lo usa: [docs/MANUAL.md](docs/MANUAL.md).
+
 ## Usarlo en el kiosco (un solo programa)
 
 Para el uso diario no hace falta levantar el frontend aparte: el backend sirve también la aplicación web.

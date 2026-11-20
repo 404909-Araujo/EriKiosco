@@ -36,8 +36,8 @@ En una Chromebook no se puede instalar SQL Server, así que el sistema va en int
 | 12 | Seguridad para internet | Límite de intentos de login, Swagger apagado, configuración de producción por variables de entorno | ✅ |
 | 13 | App instalable (PWA) | Ícono propio, se instala en la Chromebook y el celular, avisa cuando hay versión nueva | ✅ |
 | 14 | Imagen Docker | Un solo contenedor (app web + API) que corre en cualquier proveedor (probada con docker compose + PostgreSQL) | ✅ |
-| 15 | Proveedor | Comparación con precios actuales; crear la cuenta y publicar (lo decidís vos) | ⏳ |
-| 16 | Entrega | Manual de uso, usuario ADMIN de ella y uno de soporte para vos | |
+| 15 | Proveedor | Comparación y pasos en `docs/PUBLICAR.md` (recomendado: Railway). Falta: crear la cuenta y publicar (lo hacés vos) | ⏳ |
+| 16 | Entrega | Manual en `docs/MANUAL.md` ✅. Falta: crear su ADMIN y los cajeros cuando esté publicado | ⏳ |
 
 ## Fase 3: necesita decisiones o cuentas tuyas
 

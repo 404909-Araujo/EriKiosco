@@ -1,0 +1,58 @@
+# EriKiosco: manual de uso
+
+## Entrar
+
+Tocá el ícono **EriKiosco** (en la Chromebook o en el celular) y entrá con tu usuario y contraseña.
+Si te equivocás 5 veces seguidas, el usuario queda bloqueado 15 minutos.
+
+Hay dos tipos de usuario:
+
+- **Administrador:** puede hacer todo, incluso cargar productos, cambiar precios, crear usuarios y ver reportes.
+- **Cajero:** vende, abre y cierra la caja y carga la mercadería que llega.
+
+## El día a día
+
+### 1. Abrir la caja
+**Caja** → escribí cuánta plata hay para cambio → **Abrir caja**. Sin caja abierta no se puede vender.
+
+### 2. Vender
+En **Vender**:
+1. Buscá el producto escribiendo el nombre (o escaneá el código, si hay lector). Tocá el producto para sumarlo.
+2. Las **promociones** aparecen arriba: se suman igual que un producto.
+3. Elegí cómo paga: efectivo, débito, crédito, transferencia o QR.
+4. Si paga en efectivo, poné **con cuánto paga** y te muestra el vuelto.
+5. **Cobrar.**
+
+Atajos de teclado: **F2** cobrar · **F4** cambiar el método de pago · **F6** "paga con" · **F9** vaciar · **Esc** borrar la búsqueda.
+
+### 3. Si sale o entra plata de la caja
+Por ejemplo, le pagás al sodero o retirás plata: **Caja → Movimientos de efectivo** → **Sale** (o **Entra**),
+monto y motivo → **Registrar**. Así el cierre de caja da bien.
+
+### 4. Cuando llega mercadería
+**Compras** → elegí el proveedor → agregá cada producto con la cantidad y lo que costó → **Registrar compra**.
+El stock y el costo se actualizan solos. Si la pagaste con plata de la caja, marcá **"Pagada con el efectivo de la caja"**.
+
+### 5. Cerrar la caja
+**Caja** → contá la plata → escribila en **Efectivo contado** → **Cerrar caja**. Te dice si sobra o falta.
+Si te olvidaste de algo, el administrador puede corregir el contado después desde el historial.
+
+## Para la administradora
+
+- **Productos:** agregar, editar, desactivar. Los productos con poco stock tienen un aviso ⚠.
+- **Actualizar precios:** sube (o baja) un porcentaje a todos, a una categoría o a un proveedor. Primero muestra cómo
+  quedan y recién se guardan cuando confirmás.
+- **Importar:** cargar muchos productos desde una planilla de Excel (guardada como CSV). Hay una plantilla de ejemplo.
+- **Promociones:** combos de productos a un precio especial (por ejemplo, gaseosa + 2 alfajores).
+- **Ventas:** las ventas de cada día; desde ahí se **anula** una venta mal hecha (el stock vuelve).
+- **Reportes:** cuánto se vendió, cuánto se ganó y qué es lo que más sale.
+- **Usuarios:** crear usuarios para quien atienda, elegir si son administradores o cajeros, cambiarles la
+  contraseña o desactivarlos.
+- **Auditoría:** quién anuló, corrigió o cambió precios, y cuándo.
+- **Mi cuenta:** cambiar tu contraseña y configurar el ticket (nombre del kiosco).
+
+## Si algo no anda
+
+- **No carga o dice que no hay conexión:** revisá el internet. Si se cortó, compartí datos desde el celular.
+- **Aparece "Hay una versión nueva":** tocá **Actualizar ahora**.
+- **Te olvidaste la contraseña:** pedile a otro administrador (o a soporte) que te la cambie.
