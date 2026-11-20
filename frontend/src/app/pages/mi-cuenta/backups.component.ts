@@ -19,6 +19,9 @@ interface Backup {
     <div class="card" style="max-width: 640px; width: 100%;">
       <div class="card-body">
         <h2 class="h5">Copias de seguridad</h2>
+        @if (disponible() === false) {
+          <p class="text-muted small mb-0"><i class="bi bi-cloud-check"></i> La base está en la nube: el proveedor hace las copias de seguridad automáticamente todos los días.</p>
+        } @else {
         <p class="text-muted small">
           El sistema hace una copia completa de la base todos los días a las 23:30 (si está abierto).
           Los archivos quedan en la PC del SQL Server. Conviene copiar el último a un pendrive o a la nube cada tanto.
@@ -48,6 +51,7 @@ interface Backup {
         } @else {
           <p class="text-muted small mb-0">Todavía no hay copias registradas.</p>
         }
+        }
       </div>
     </div>
   `,
@@ -56,13 +60,17 @@ export class BackupsComponent implements OnInit {
   private http = inject(HttpClient);
   private url = `${environment.apiUrl}/backups`;
 
+  disponible = signal<boolean | null>(null);
   backups = signal<Backup[]>([]);
   haciendo = signal(false);
   aviso = signal('');
   error = signal('');
 
   ngOnInit(): void {
-    this.cargar();
+    this.http.get<boolean>(`${this.url}/disponible`).subscribe({
+      next: d => { this.disponible.set(d); if (d) this.cargar(); },
+      error: err => this.error.set(mensajeDeError(err)),
+    });
   }
 
   cargar(): void {

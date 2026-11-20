@@ -16,6 +16,12 @@ public class BackupController {
 
     private final BackupService backupService;
 
+    /** false cuando los backups los hace el proveedor de la base (PostgreSQL en la nube). */
+    @GetMapping("/disponible")
+    public boolean disponible() {
+        return backupService.disponible();
+    }
+
     @GetMapping
     public List<BackupDto> recientes() {
         return backupService.recientes();

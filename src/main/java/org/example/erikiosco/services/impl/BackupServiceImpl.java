@@ -40,10 +40,22 @@ public class BackupServiceImpl implements BackupService {
     @Value("${erikiosco.backup.carpeta:}")
     private String carpeta;
 
+    private Boolean esSqlServer;
+
+    /** Solo con SQL Server: en PostgreSQL (la nube) los backups los hace el proveedor de la base. */
+    @Override
+    public boolean disponible() {
+        if (esSqlServer == null) {
+            esSqlServer = Boolean.TRUE.equals(jdbc.execute((java.sql.Connection c) ->
+                    c.getMetaData().getDatabaseProductName().toLowerCase().contains("sql server")));
+        }
+        return esSqlServer;
+    }
+
     /** Todos los días (por defecto a las 23:30), mientras el sistema esté abierto. */
     @Scheduled(cron = "${erikiosco.backup.cron:0 30 23 * * *}")
     public void backupDiario() {
-        if (!automatico) return;
+        if (!automatico || !disponible()) return;
         try {
             BackupDto b = hacer("automático");
             log.info("Backup automático listo: {}", b.archivo());
@@ -54,6 +66,9 @@ public class BackupServiceImpl implements BackupService {
 
     @Override
     public BackupDto hacer(String motivo) {
+        if (!disponible()) {
+            throw new BusinessException("Con esta base los backups los hace automáticamente el proveedor");
+        }
         String base = jdbc.queryForObject("SELECT DB_NAME()", String.class);
         if (base == null || !NOMBRE_VALIDO.matcher(base).matches()) {
             throw new BusinessException("Nombre de base inesperado: " + base);
@@ -80,6 +95,9 @@ public class BackupServiceImpl implements BackupService {
 
     @Override
     public List<BackupDto> recientes() {
+        if (!disponible()) {
+            return List.of();
+        }
         return jdbc.query("""
                 SELECT TOP 10 s.backup_finish_date, m.physical_device_name, s.backup_size, s.name
                 FROM msdb.dbo.backupset s

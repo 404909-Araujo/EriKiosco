@@ -2,7 +2,7 @@
 
 API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja con arqueo y reportes.
 
-**Stack:** Java 17+ · Spring Boot 3.3 · Spring Security (JWT) · JPA/Hibernate · SQL Server · Flyway
+**Stack:** Java 17+ · Spring Boot 3.3 · Spring Security (JWT) · JPA/Hibernate · SQL Server o PostgreSQL · Flyway
 
 ## Cómo levantarlo
 
@@ -166,6 +166,13 @@ ALTER ROLE db_owner ADD MEMBER erikiosco_user;
 ```
 
 ## Cambios en la base de datos
+
+Funciona con **SQL Server** (desarrollo) y **PostgreSQL** (la nube): el driver se elige por la URL y Flyway usa
+`db/migration/sqlserver` o `db/migration/postgresql`. En PostgreSQL el esquema arranca en un único `V8` equivalente
+a las V1–V8 de SQL Server; **cada migración nueva (V9 en adelante) hay que escribirla para las dos bases.**
+Los tests de integración corren el mismo flujo contra las dos (`FlujoKioscoIT` y `FlujoKioscoPostgresIT`, este con
+un PostgreSQL embebido que no requiere instalar nada).
+
 
 Nunca se modifica la base a mano ni con Hibernate (`ddl-auto=none`). Cada cambio es un script nuevo
 `V<n>__descripcion.sql` en `src/main/resources/db/migration`. Flyway lo aplica una sola vez al arrancar y
