@@ -63,6 +63,10 @@ Reglas que aplica el servidor:
 - **Costos y ganancia.** Cada renglón vendido guarda el costo del producto en ese momento (como guarda el precio).
   Los reportes muestran la ganancia bruta y el margen solo sobre lo vendido con costo conocido, e informan aparte
   cuánto se vendió de productos sin costo. Anular una compra no cambia el costo del producto.
+- **Movimientos de caja.** Ingresos y egresos de efectivo que no son ventas (pago a un proveedor, retiro, cambio).
+  Entran en el efectivo esperado: monto inicial + ventas en efectivo + ingresos − egresos. No se puede sacar más
+  efectivo del que hay. Una compra marcada "pagada con la caja" genera su egreso; si se anula la compra con la caja
+  todavía abierta, la plata vuelve. Solo el ADMIN anula movimientos, y solo con la caja abierta.
 - **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
   Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
 - **Caja.** Solo puede haber una abierta. Al cerrar se compara el efectivo esperado
@@ -95,6 +99,7 @@ Todos los errores tienen el mismo formato:
 | Ventas | `POST /ventas` · `GET /ventas?fecha=AAAA-MM-DD` · `GET /ventas/{id}` · `PATCH /ventas/{id}/anular` |
 | Compras | `POST /compras` · `GET /compras?fecha=AAAA-MM-DD` · `GET /compras/{id}` · `PATCH /compras/{id}/anular` |
 | Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja` · `GET /caja/{id}` · `PUT /caja/{id}/arqueo` |
+| Movimientos de caja | `POST /caja/movimientos` · `PATCH /caja/movimientos/{id}/anular` |
 | Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |
 
 El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.

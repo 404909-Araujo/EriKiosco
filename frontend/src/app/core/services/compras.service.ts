@@ -6,6 +6,8 @@ import { Compra } from '../models';
 
 export interface NuevaCompra {
   proveedorId: number;
+  /** se paga con el efectivo de la caja abierta (registra el egreso) */
+  pagadaConCaja: boolean;
   items: { productoId: number; cantidad: number; precioUnitario: number }[];
 }
 

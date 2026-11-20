@@ -5,6 +5,7 @@ import org.example.erikiosco.DTO.CompraRequestDto;
 import org.example.erikiosco.DTO.ComprasDto;
 import org.example.erikiosco.entity.ComprasEntity;
 import org.example.erikiosco.entity.DetalleComprasEntity;
+import org.example.erikiosco.entity.MovimientoCajaEntity;
 import org.example.erikiosco.entity.ProductoEntity;
 import org.example.erikiosco.entity.ProveedoresEntity;
 import org.example.erikiosco.entity.UsuariosEntity;
@@ -15,6 +16,7 @@ import org.example.erikiosco.repository.ComprasRepository;
 import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.repository.ProveedoresRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
+import org.example.erikiosco.services.CajaService;
 import org.example.erikiosco.services.ComprasService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ public class ComprasServiceImpl implements ComprasService {
     private final UsuariosRepository usuariosRepository;
     private final ProductosRepository productosRepository;
     private final ComprasMapper comprasMappers;
+    private final CajaService cajaService;
 
     @Override
     @Transactional(readOnly = true)
@@ -97,8 +100,13 @@ public class ComprasServiceImpl implements ComprasService {
             total = total.add(item.getPrecioUnitario().multiply(item.getCantidad()).setScale(2, RoundingMode.HALF_UP));
         }
         compra.setTotal(total);
+        comprasRepository.save(compra);
 
-        return comprasMappers.toDTO(comprasRepository.save(compra));
+        if (request.isPagadaConCaja() && total.signum() > 0) {
+            compra.setMovimientoCaja(cajaService.egresoPorCompra(total,
+                    "Compra #" + compra.getId() + " a " + proveedor.getNombre(), user));
+        }
+        return comprasMappers.toDTO(compra);
     }
 
     @Override
@@ -121,6 +129,13 @@ public class ComprasServiceImpl implements ComprasService {
             producto.setStockActual(nuevoStock);
         }
         compra.setActivo(false);
+
+        // si se pagó con la caja y esa caja sigue abierta, la plata vuelve a la caja;
+        // si ya cerró, el egreso queda porque ese día la plata salió
+        MovimientoCajaEntity pago = compra.getMovimientoCaja();
+        if (pago != null && pago.getActivo() && pago.getCaja().estaAbierta()) {
+            pago.setActivo(false);
+        }
 
         return comprasMappers.toDTO(compra);
     }

@@ -133,6 +133,8 @@ export interface Compra {
   usuarioId: number;
   usuarioNombre: string;
   activo: boolean;
+  /** se pagó con el efectivo de la caja */
+  pagadaConCaja: boolean;
   items: Detalle[];
 }
 
@@ -140,6 +142,20 @@ export interface TotalPorMetodo {
   metodoPago: MetodoPago;
   cantidad: number;
   total: number;
+}
+
+export type TipoMovimiento = 'INGRESO' | 'EGRESO';
+
+/** Efectivo que entra o sale de la caja sin ser una venta. */
+export interface MovimientoCaja {
+  id: number;
+  cajaId: number;
+  fecha: string;
+  tipo: TipoMovimiento;
+  monto: number;
+  motivo: string;
+  usuarioNombre: string;
+  activo: boolean;
 }
 
 export interface Caja {
@@ -153,6 +169,10 @@ export interface Caja {
   cantidadVentas: number;
   totalVentas: number;
   ventasPorMetodo: TotalPorMetodo[];
+  movimientos: MovimientoCaja[];
+  totalIngresos: number;
+  totalEgresos: number;
+  /** monto inicial + ventas en efectivo + ingresos - egresos */
   efectivoEsperado: number;
   efectivoContado: number | null;
   diferencia: number | null;

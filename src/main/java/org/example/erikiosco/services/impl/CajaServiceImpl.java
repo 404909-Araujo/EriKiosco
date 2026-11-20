@@ -4,16 +4,23 @@ import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.AperturaCajaDto;
 import org.example.erikiosco.DTO.CajaDto;
 import org.example.erikiosco.DTO.CierreCajaDto;
+import org.example.erikiosco.DTO.MovimientoCajaDto;
+import org.example.erikiosco.DTO.MovimientoCajaRequestDto;
 import org.example.erikiosco.DTO.TotalPorMetodoDto;
 import org.example.erikiosco.entity.CajaEntity;
 import org.example.erikiosco.entity.MetodoPago;
+import org.example.erikiosco.entity.MovimientoCajaEntity;
+import org.example.erikiosco.entity.TipoMovimiento;
 import org.example.erikiosco.entity.UsuariosEntity;
 import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.repository.CajaRepository;
+import org.example.erikiosco.repository.ComprasRepository;
+import org.example.erikiosco.repository.MovimientosCajaRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.repository.VentasRepository;
 import org.example.erikiosco.services.CajaService;
+import org.example.erikiosco.util.Montos;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +37,8 @@ public class CajaServiceImpl implements CajaService {
     private final CajaRepository cajaRepository;
     private final UsuariosRepository usuariosRepository;
     private final VentasRepository ventasRepository;
+    private final MovimientosCajaRepository movimientosRepository;
+    private final ComprasRepository comprasRepository;
 
     @Override
     @Transactional
@@ -60,7 +69,7 @@ public class CajaServiceImpl implements CajaService {
     @Transactional
     public CajaDto cerrar(CierreCajaDto dto, Long usuarioId) {
         CajaEntity caja = buscarAbierta();
-        BigDecimal esperado = efectivoEsperado(caja, ventasRepository.totalesPorMetodoDeCaja(caja.getId()));
+        BigDecimal esperado = efectivoEsperado(caja);
         BigDecimal contado = dto.getEfectivoContado().setScale(2, RoundingMode.HALF_UP);
 
         caja.setFechaCierre(LocalDateTime.now());
@@ -81,7 +90,7 @@ public class CajaServiceImpl implements CajaService {
             throw new BusinessException("La caja " + id + " todavía está abierta: el arqueo se carga al cerrarla");
         }
         // el esperado se recalcula por si se anuló alguna venta de esa caja después del cierre
-        BigDecimal esperado = efectivoEsperado(caja, ventasRepository.totalesPorMetodoDeCaja(caja.getId()));
+        BigDecimal esperado = efectivoEsperado(caja);
         BigDecimal contado = dto.getEfectivoContado().setScale(2, RoundingMode.HALF_UP);
 
         caja.setEfectivoEsperado(esperado);
@@ -89,6 +98,44 @@ public class CajaServiceImpl implements CajaService {
         caja.setDiferencia(contado.subtract(esperado));
         caja.setObservaciones(dto.getObservaciones());
         return toDTO(caja);
+    }
+
+    @Override
+    @Transactional
+    public MovimientoCajaDto registrarMovimiento(MovimientoCajaRequestDto dto, Long usuarioId) {
+        MovimientoCajaEntity m = nuevoMovimiento(dto.getTipo(), dto.getMonto(), dto.getMotivo(), buscarUsuario(usuarioId));
+        return toDTO(m);
+    }
+
+    @Override
+    @Transactional
+    public MovimientoCajaEntity egresoPorCompra(BigDecimal monto, String motivo, UsuariosEntity usuario) {
+        if (cajaRepository.findByFechaCierreIsNull().isEmpty()) {
+            throw new BusinessException("No hay una caja abierta: la compra no se puede pagar con su efectivo");
+        }
+        return nuevoMovimiento(TipoMovimiento.EGRESO, monto, motivo, usuario);
+    }
+
+    @Override
+    @Transactional
+    public MovimientoCajaDto anularMovimiento(Long id) {
+        MovimientoCajaEntity m = movimientosRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("No existe el movimiento " + id));
+        if (!m.getActivo()) {
+            throw new BusinessException("El movimiento " + id + " ya está anulado");
+        }
+        if (!m.getCaja().estaAbierta()) {
+            throw new BusinessException("La caja de ese movimiento ya está cerrada");
+        }
+        comprasRepository.findByMovimientoCaja_Id(id).ifPresent(c -> {
+            throw new BusinessException("Ese egreso es el pago de la compra #" + c.getId() + ": anulá la compra");
+        });
+        // anular un ingreso saca plata: no puede dejar el efectivo en negativo
+        if (m.getTipo() == TipoMovimiento.INGRESO && efectivoEsperado(m.getCaja()).compareTo(m.getMonto()) < 0) {
+            throw new BusinessException("No se puede anular: el efectivo de la caja quedaría en negativo");
+        }
+        m.setActivo(false);
+        return toDTO(m);
     }
 
     @Override
@@ -104,9 +151,32 @@ public class CajaServiceImpl implements CajaService {
                 .orElseThrow(() -> new NotFoundException("No existe la caja " + id)));
     }
 
+    private MovimientoCajaEntity nuevoMovimiento(TipoMovimiento tipo, BigDecimal monto, String motivo, UsuariosEntity usuario) {
+        CajaEntity caja = buscarAbierta();
+        BigDecimal importe = monto.setScale(2, RoundingMode.HALF_UP);
+        if (tipo == TipoMovimiento.EGRESO) {
+            BigDecimal disponible = efectivoEsperado(caja);
+            if (importe.compareTo(disponible) > 0) {
+                throw new BusinessException("En la caja hay " + Montos.formatear(disponible)
+                        + " en efectivo: no alcanza para sacar " + Montos.formatear(importe));
+            }
+        }
+        MovimientoCajaEntity m = new MovimientoCajaEntity();
+        m.setCaja(caja);
+        m.setFecha(LocalDateTime.now());
+        m.setTipo(tipo);
+        m.setMonto(importe);
+        m.setMotivo(motivo.trim());
+        m.setUsuario(usuario);
+        m.setActivo(true);
+        return movimientosRepository.save(m);
+    }
+
     private CajaDto toDTO(CajaEntity caja) {
         List<TotalPorMetodoDto> porMetodo = caja.getId() == null ? List.of()
                 : ventasRepository.totalesPorMetodoDeCaja(caja.getId());
+        List<MovimientoCajaEntity> movimientos = caja.getId() == null ? List.of()
+                : movimientosRepository.deLaCaja(caja.getId());
 
         CajaDto dto = new CajaDto();
         dto.setId(caja.getId());
@@ -119,20 +189,45 @@ public class CajaServiceImpl implements CajaService {
         dto.setVentasPorMetodo(porMetodo);
         dto.setCantidadVentas(porMetodo.stream().mapToLong(TotalPorMetodoDto::cantidad).sum());
         dto.setTotalVentas(porMetodo.stream().map(TotalPorMetodoDto::total).reduce(BigDecimal.ZERO, BigDecimal::add));
+        dto.setMovimientos(movimientos.stream().map(CajaServiceImpl::toDTO).toList());
+        dto.setTotalIngresos(total(movimientos, TipoMovimiento.INGRESO));
+        dto.setTotalEgresos(total(movimientos, TipoMovimiento.EGRESO));
         // abierta: se calcula en vivo; cerrada: lo que quedó registrado al cerrar
-        dto.setEfectivoEsperado(caja.estaAbierta() ? efectivoEsperado(caja, porMetodo) : caja.getEfectivoEsperado());
+        dto.setEfectivoEsperado(caja.estaAbierta() ? efectivoEsperado(caja, porMetodo, movimientos) : caja.getEfectivoEsperado());
         dto.setEfectivoContado(caja.getEfectivoContado());
         dto.setDiferencia(caja.getDiferencia());
         dto.setObservaciones(caja.getObservaciones());
         return dto;
     }
 
-    private static BigDecimal efectivoEsperado(CajaEntity caja, List<TotalPorMetodoDto> porMetodo) {
+    private static MovimientoCajaDto toDTO(MovimientoCajaEntity m) {
+        return new MovimientoCajaDto(m.getId(), m.getCaja().getId(), m.getFecha(), m.getTipo(), m.getMonto(),
+                m.getMotivo(), m.getUsuario().getNombre(), m.getActivo());
+    }
+
+    private BigDecimal efectivoEsperado(CajaEntity caja) {
+        return efectivoEsperado(caja, ventasRepository.totalesPorMetodoDeCaja(caja.getId()),
+                movimientosRepository.deLaCaja(caja.getId()));
+    }
+
+    /** Monto inicial + ventas en efectivo + ingresos - egresos (sin contar lo anulado). */
+    static BigDecimal efectivoEsperado(CajaEntity caja, List<TotalPorMetodoDto> porMetodo, List<MovimientoCajaEntity> movimientos) {
         BigDecimal ventasEfectivo = porMetodo.stream()
                 .filter(t -> t.metodoPago() == MetodoPago.EFECTIVO)
                 .map(TotalPorMetodoDto::total)
                 .findFirst().orElse(BigDecimal.ZERO);
-        return caja.getMontoInicial().add(ventasEfectivo);
+        BigDecimal neto = movimientos.stream()
+                .filter(MovimientoCajaEntity::getActivo)
+                .map(MovimientoCajaEntity::importeConSigno)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return caja.getMontoInicial().add(ventasEfectivo).add(neto);
+    }
+
+    private static BigDecimal total(List<MovimientoCajaEntity> movimientos, TipoMovimiento tipo) {
+        return movimientos.stream()
+                .filter(m -> m.getActivo() && m.getTipo() == tipo)
+                .map(MovimientoCajaEntity::getMonto)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private CajaEntity buscarAbierta() {

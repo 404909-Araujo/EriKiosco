@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Caja } from '../models';
+import { Caja, MovimientoCaja, TipoMovimiento } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CajaService {
@@ -27,6 +27,15 @@ export class CajaService {
   /** Corrige el efectivo contado y las observaciones de una caja ya cerrada (solo ADMIN). */
   corregirArqueo(id: number, efectivoContado: number, observaciones: string): Observable<Caja> {
     return this.http.put<Caja>(`${this.url}/${id}/arqueo`, { efectivoContado, observaciones: observaciones || null });
+  }
+
+  registrarMovimiento(tipo: TipoMovimiento, monto: number, motivo: string): Observable<MovimientoCaja> {
+    return this.http.post<MovimientoCaja>(`${this.url}/movimientos`, { tipo, monto, motivo });
+  }
+
+  /** Anula un movimiento de la caja abierta (solo ADMIN). */
+  anularMovimiento(id: number): Observable<MovimientoCaja> {
+    return this.http.patch<MovimientoCaja>(`${this.url}/movimientos/${id}/anular`, null);
   }
 
   historial(): Observable<Caja[]> {

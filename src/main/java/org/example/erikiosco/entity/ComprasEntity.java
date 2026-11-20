@@ -37,6 +37,11 @@ public class ComprasEntity {
     @JoinColumn(name = "id_usuario", nullable = false)
     private UsuariosEntity usuario;
 
+    // si se pagó con el efectivo de la caja, el egreso que generó
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_movimiento_caja")
+    private MovimientoCajaEntity movimientoCaja;
+
     // los detalles se guardan junto con la compra
     @OneToMany(mappedBy = "compra", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetalleComprasEntity> detalles = new ArrayList<>();

@@ -453,6 +453,70 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.errores.porcentaje").exists());
     }
 
+    // ---------- movimientos de caja ----------
+
+    @Test
+    @Order(90)
+    void ingresosEgresosYCompraPagadaConLaCaja() throws Exception {
+        mvc.perform(json(con(tokenCajero, post("/caja/abrir")), """
+                {"montoInicial":1000}""")).andExpect(status().isCreated());
+
+        // no se puede sacar más de lo que hay
+        mvc.perform(json(con(tokenCajero, post("/caja/movimientos")), """
+                        {"tipo":"EGRESO","monto":1500,"motivo":"retiro"}"""))
+                .andExpect(status().isConflict());
+
+        crear(tokenCajero, "/caja/movimientos", """
+                {"tipo":"INGRESO","monto":500,"motivo":"cambio extra"}""");
+        long retiroId = crear(tokenCajero, "/caja/movimientos", """
+                {"tipo":"EGRESO","monto":300,"motivo":"retiro del dueño"}""");
+        esperadoEnCaja(1200); // 1000 + 500 - 300
+
+        String compra = mvc.perform(json(con(tokenCajero, post("/compras")), """
+                        {"proveedorId":%d,"pagadaConCaja":true,"items":[{"productoId":%d,"cantidad":2,"precioUnitario":100}]}"""
+                        .formatted(proveedorId, alfajorId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pagadaConCaja").value(true))
+                .andReturn().getResponse().getContentAsString();
+        long compraId = ((Number) JsonPath.read(compra, "$.id")).longValue();
+        esperadoEnCaja(1000);
+
+        String caja = mvc.perform(con(tokenCajero, get("/caja/actual"))).andReturn().getResponse().getContentAsString();
+        List<Number> pagoIds = JsonPath.read(caja, "$.movimientos[?(@.motivo =~ /Compra #.*/)].id");
+        long pagoId = pagoIds.get(0).longValue();
+
+        mvc.perform(con(tokenCajero, patch("/caja/movimientos/" + retiroId + "/anular"))).andExpect(status().isForbidden());
+        // el pago de una compra se anula anulando la compra
+        mvc.perform(con(tokenAdmin, patch("/caja/movimientos/" + pagoId + "/anular"))).andExpect(status().isConflict());
+
+        mvc.perform(con(tokenAdmin, patch("/compras/" + compraId + "/anular"))).andExpect(status().isOk());
+        esperadoEnCaja(1200);
+        mvc.perform(con(tokenAdmin, patch("/caja/movimientos/" + retiroId + "/anular")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activo").value(false));
+        esperadoEnCaja(1500);
+
+        mvc.perform(json(con(tokenCajero, post("/caja/cerrar")), """
+                        {"efectivoContado":1500}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diferencia").value(0.00))
+                .andExpect(jsonPath("$.totalIngresos").value(500.00))
+                .andExpect(jsonPath("$.totalEgresos").value(0.00));
+
+        // sin caja abierta no se puede pagar con la caja ni registrar movimientos
+        mvc.perform(json(con(tokenCajero, post("/compras")), """
+                        {"proveedorId":%d,"pagadaConCaja":true,"items":[{"productoId":%d,"cantidad":1,"precioUnitario":100}]}"""
+                        .formatted(proveedorId, alfajorId)))
+                .andExpect(status().isConflict());
+        mvc.perform(json(con(tokenCajero, post("/caja/movimientos")), """
+                        {"tipo":"INGRESO","monto":1,"motivo":"x"}"""))
+                .andExpect(status().isNotFound());
+    }
+
+    private void esperadoEnCaja(double esperado) throws Exception {
+        mvc.perform(con(tokenCajero, get("/caja/actual"))).andExpect(jsonPath("$.efectivoEsperado").value(esperado));
+    }
+
     // ---------- helpers ----------
 
     private static String ventaDePromo(int cantidad) {

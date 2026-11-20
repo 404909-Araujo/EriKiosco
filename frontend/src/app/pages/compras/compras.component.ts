@@ -35,6 +35,7 @@ export class ComprasComponent implements OnInit {
   // formulario de nueva compra
   proveedorId = signal<number | null>(null);
   renglones = signal<RenglonCompra[]>([this.renglonVacio()]);
+  pagadaConCaja = signal(false);
 
   guardando = signal(false);
   error = signal('');
@@ -92,10 +93,13 @@ export class ComprasComponent implements OnInit {
     this.error.set('');
     this.comprasService.registrar({
       proveedorId: this.proveedorId()!,
+      pagadaConCaja: this.pagadaConCaja(),
       items: this.renglones().map(r => ({ productoId: r.productoId!, cantidad: r.cantidad!, precioUnitario: r.precioUnitario! })),
     }).subscribe({
       next: c => {
-        this.aviso.set(`Compra #${c.id} registrada por ${c.total.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })}. El stock se actualizó.`);
+        this.aviso.set(`Compra #${c.id} registrada por ${c.total.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })}. El stock se actualizó`
+          + (c.pagadaConCaja ? ' y el pago se descontó de la caja.' : '.'));
+        this.pagadaConCaja.set(false);
         this.proveedorId.set(null);
         this.renglones.set([this.renglonVacio()]);
         this.guardando.set(false);

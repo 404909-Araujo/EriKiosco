@@ -3,7 +3,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Caja, nombreMetodo } from '../../core/models';
+import { Caja, MovimientoCaja, TipoMovimiento, nombreMetodo } from '../../core/models';
 import { CajaService } from '../../core/services/caja.service';
 import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
@@ -35,6 +35,13 @@ export class CajaComponent implements OnInit {
   observacionesCorregidas = signal('');
   errorCorreccion = signal('');
   aviso = signal('');
+
+  // movimientos de efectivo (pagos, retiros, cambio)
+  tipoMovimiento = signal<TipoMovimiento>('EGRESO');
+  montoMovimiento = signal<number | null>(null);
+  motivoMovimiento = signal('');
+  errorMovimiento = signal('');
+  anulandoMovimiento = signal<MovimientoCaja | null>(null);
 
   /** Diferencia que quedaría con el contado que se está corrigiendo. */
   diferenciaCorregida = computed(() => {
@@ -115,6 +122,36 @@ export class CajaComponent implements OnInit {
         this.cargarHistorial();
       },
       error: err => { this.errorCorreccion.set(mensajeDeError(err)); this.procesando.set(false); },
+    });
+  }
+
+  registrarMovimiento(): void {
+    const monto = this.montoMovimiento();
+    const motivo = this.motivoMovimiento().trim();
+    if (monto == null || monto <= 0 || !motivo) {
+      this.errorMovimiento.set('Completá el monto (mayor a 0) y el motivo');
+      return;
+    }
+    this.procesando.set(true);
+    this.errorMovimiento.set('');
+    this.cajaService.registrarMovimiento(this.tipoMovimiento(), monto, motivo).subscribe({
+      next: () => {
+        this.montoMovimiento.set(null);
+        this.motivoMovimiento.set('');
+        this.procesando.set(false);
+        this.cargar();
+      },
+      error: err => { this.errorMovimiento.set(mensajeDeError(err)); this.procesando.set(false); },
+    });
+  }
+
+  confirmarAnulacionMovimiento(): void {
+    const m = this.anulandoMovimiento();
+    if (!m) return;
+    this.procesando.set(true);
+    this.cajaService.anularMovimiento(m.id).subscribe({
+      next: () => { this.anulandoMovimiento.set(null); this.procesando.set(false); this.errorMovimiento.set(''); this.cargar(); },
+      error: err => { this.anulandoMovimiento.set(null); this.procesando.set(false); this.errorMovimiento.set(mensajeDeError(err)); },
     });
   }
 

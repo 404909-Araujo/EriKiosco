@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.AperturaCajaDto;
 import org.example.erikiosco.DTO.CajaDto;
 import org.example.erikiosco.DTO.CierreCajaDto;
+import org.example.erikiosco.DTO.MovimientoCajaDto;
+import org.example.erikiosco.DTO.MovimientoCajaRequestDto;
 import org.example.erikiosco.security.UsuarioActual;
 import org.example.erikiosco.services.CajaService;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,19 @@ public class CajaController {
     @PostMapping("/cerrar")
     public CajaDto cerrar(@Valid @RequestBody CierreCajaDto dto, @AuthenticationPrincipal Jwt jwt) {
         return cajaService.cerrar(dto, UsuarioActual.id(jwt));
+    }
+
+    /** Ingreso o egreso de efectivo en la caja abierta (pago a proveedor, retiro, cambio). */
+    @PostMapping("/movimientos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MovimientoCajaDto registrarMovimiento(@Valid @RequestBody MovimientoCajaRequestDto dto, @AuthenticationPrincipal Jwt jwt) {
+        return cajaService.registrarMovimiento(dto, UsuarioActual.id(jwt));
+    }
+
+    /** Anula un movimiento de la caja abierta (solo ADMIN). */
+    @PatchMapping("/movimientos/{id}/anular")
+    public MovimientoCajaDto anularMovimiento(@PathVariable Long id) {
+        return cajaService.anularMovimiento(id);
     }
 
     /** Corrige el efectivo contado y las observaciones de una caja ya cerrada (solo ADMIN). */

@@ -20,6 +20,9 @@ public class CompraRequestDto {
     @NotNull
     private Long proveedorId;
 
+    /** true: se pagó con el efectivo de la caja abierta y se registra el egreso. */
+    private boolean pagadaConCaja;
+
     @NotEmpty(message = "La compra debe tener al menos un producto")
     @Valid
     private List<ItemCompra> items;

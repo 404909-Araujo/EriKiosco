@@ -26,7 +26,12 @@ public class CajaDto {
     private BigDecimal totalVentas;
     private List<TotalPorMetodoDto> ventasPorMetodo;
 
-    /** Monto inicial + ventas en efectivo. */
+    /** Ingresos y egresos de efectivo que no son ventas (los anulados vienen marcados y no suman). */
+    private List<MovimientoCajaDto> movimientos;
+    private BigDecimal totalIngresos;
+    private BigDecimal totalEgresos;
+
+    /** Monto inicial + ventas en efectivo + ingresos - egresos. */
     private BigDecimal efectivoEsperado;
     private BigDecimal efectivoContado;
     /** Contado - esperado: negativo si falta plata, positivo si sobra. */

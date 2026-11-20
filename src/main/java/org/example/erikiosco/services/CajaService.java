@@ -3,6 +3,12 @@ package org.example.erikiosco.services;
 import org.example.erikiosco.DTO.AperturaCajaDto;
 import org.example.erikiosco.DTO.CajaDto;
 import org.example.erikiosco.DTO.CierreCajaDto;
+import org.example.erikiosco.DTO.MovimientoCajaDto;
+import org.example.erikiosco.DTO.MovimientoCajaRequestDto;
+import org.example.erikiosco.entity.MovimientoCajaEntity;
+import org.example.erikiosco.entity.UsuariosEntity;
+
+import java.math.BigDecimal;
 
 import java.util.List;
 
@@ -18,6 +24,12 @@ public interface CajaService {
      * o faltaron las observaciones). La diferencia se vuelve a calcular.
      */
     CajaDto corregirArqueo(Long id, CierreCajaDto dto);
+    /** Registra un ingreso o egreso de efectivo en la caja abierta. */
+    MovimientoCajaDto registrarMovimiento(MovimientoCajaRequestDto dto, Long usuarioId);
+    /** Anula un movimiento de la caja abierta (los de compras se anulan anulando la compra). */
+    MovimientoCajaDto anularMovimiento(Long id);
+    /** Egreso por una compra pagada con la caja; lo usa el servicio de compras dentro de su transacción. */
+    MovimientoCajaEntity egresoPorCompra(BigDecimal monto, String motivo, UsuariosEntity usuario);
     List<CajaDto> findAll();
     CajaDto findById(Long id);
 }

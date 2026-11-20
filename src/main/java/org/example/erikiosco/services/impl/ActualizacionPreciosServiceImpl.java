@@ -10,6 +10,7 @@ import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.services.ActualizacionPreciosService;
+import org.example.erikiosco.util.Montos;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,8 +65,8 @@ public class ActualizacionPreciosServiceImpl implements ActualizacionPreciosServ
             // si el precio no es el de la vista previa, alguien lo cambió (o este pedido ya se aplicó):
             // la excepción hace rollback y no queda ningún precio a medias
             if (p.getPrecio().compareTo(visto.getValue()) != 0) {
-                throw new BusinessException("El precio de " + p.getNombre() + " cambió desde la vista previa (ahora es $"
-                        + p.getPrecio().toPlainString() + "). Generá la vista previa de nuevo; no se modificó ningún precio.");
+                throw new BusinessException("El precio de " + p.getNombre() + " cambió desde la vista previa (ahora es "
+                        + Montos.formatear(p.getPrecio()) + "). Generá la vista previa de nuevo; no se modificó ningún precio.");
             }
             BigDecimal anterior = p.getPrecio();
             p.setPrecio(calcular(anterior, pedido.getPorcentaje(), pedido.getRedondeo()));

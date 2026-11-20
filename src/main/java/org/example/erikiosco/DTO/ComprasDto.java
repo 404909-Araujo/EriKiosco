@@ -17,5 +17,7 @@ public class ComprasDto {
     private Long usuarioId;
     private String usuarioNombre;
     private Boolean activo;
+    /** Si se pagó con el efectivo de la caja. */
+    private boolean pagadaConCaja;
     private List<DetalleDto> items;
 }

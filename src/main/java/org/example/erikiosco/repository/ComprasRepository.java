@@ -14,6 +14,7 @@ import java.util.List;
 public interface ComprasRepository extends JpaRepository<ComprasEntity, Long> {
     List<ComprasEntity> findByProveedor(ProveedoresEntity proveedor);
     List<ComprasEntity> findByActivoTrueOrderByFechaDesc();
+    java.util.Optional<ComprasEntity> findByMovimientoCaja_Id(Long movimientoId);
 
     @Query("select c from ComprasEntity c where c.activo = true and c.fecha >= :desde and c.fecha < :hasta order by c.fecha")
     List<ComprasEntity> findActivasEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);

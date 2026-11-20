@@ -64,6 +64,11 @@
               <div class="fs-5 fw-bold">{{ c.efectivoEsperado | currency }}</div>
             </div>
           </div>
+          @if (c.totalIngresos || c.totalEgresos) {
+            <p class="small text-muted text-center">
+              Incluye {{ c.totalIngresos | currency }} de ingresos y {{ c.totalEgresos | currency }} de egresos de efectivo
+            </p>
+          }
 
           <table class="table table-sm mb-0">
             <thead><tr><th>Método de pago</th><th class="text-end">Ventas</th><th class="text-end">Total</th></tr></thead>
@@ -107,8 +112,77 @@
       </div>
     </div>
   </div>
+
+  <div class="card mt-3">
+    <div class="card-body">
+      <h2 class="h5">Movimientos de efectivo</h2>
+      <p class="text-muted small">Plata que entra o sale de la caja sin ser una venta: pago a un proveedor, retiro, cambio que se agrega.</p>
+
+      <div class="row g-2 align-items-start">
+        <div class="col-md-auto">
+          <div class="btn-group w-100" role="group" aria-label="Tipo de movimiento">
+            <button type="button" class="btn" [class.btn-danger]="tipoMovimiento() === 'EGRESO'" [class.btn-outline-danger]="tipoMovimiento() !== 'EGRESO'"
+                    (click)="tipoMovimiento.set('EGRESO')"><i class="bi bi-box-arrow-up"></i> Sale</button>
+            <button type="button" class="btn" [class.btn-success]="tipoMovimiento() === 'INGRESO'" [class.btn-outline-success]="tipoMovimiento() !== 'INGRESO'"
+                    (click)="tipoMovimiento.set('INGRESO')"><i class="bi bi-box-arrow-in-down"></i> Entra</button>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" class="form-control" min="0" step="any" placeholder="Monto" aria-label="Monto"
+                   [ngModel]="montoMovimiento()" (ngModelChange)="montoMovimiento.set($event === '' || $event === null ? null : +$event)">
+          </div>
+        </div>
+        <div class="col-md">
+          <input class="form-control" maxlength="120" placeholder="Motivo (ej: pago al sodero, retiro)" aria-label="Motivo"
+                 [ngModel]="motivoMovimiento()" (ngModelChange)="motivoMovimiento.set($event)" (keydown.enter)="registrarMovimiento()">
+        </div>
+        <div class="col-md-auto">
+          <button class="btn btn-primary w-100" [disabled]="procesando()" (click)="registrarMovimiento()">Registrar</button>
+        </div>
+      </div>
+      @if (errorMovimiento()) { <div class="alert alert-danger py-2 mt-2 mb-0">{{ errorMovimiento() }}</div> }
+
+      @if (c.movimientos.length) {
+        <div class="table-responsive mt-3">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Hora</th><th>Motivo</th><th>Registró</th><th class="text-end">Monto</th><th></th></tr></thead>
+            <tbody>
+              @for (m of c.movimientos; track m.id) {
+                <tr [class.text-muted]="!m.activo">
+                  <td>{{ m.fecha | date:'HH:mm' }}</td>
+                  <td [class.text-decoration-line-through]="!m.activo">
+                    {{ m.motivo }}
+                    @if (!m.activo) { <span class="badge text-bg-secondary ms-1">Anulado</span> }
+                  </td>
+                  <td><small>{{ m.usuarioNombre }}</small></td>
+                  <td class="monto fw-semibold" [class.text-danger]="m.activo && m.tipo === 'EGRESO'" [class.text-success]="m.activo && m.tipo === 'INGRESO'">
+                    {{ m.tipo === 'EGRESO' ? '−' : '+' }}{{ m.monto | currency }}
+                  </td>
+                  <td class="text-end">
+                    @if (auth.esAdmin() && m.activo) {
+                      <button class="btn btn-sm btn-link text-danger" title="Anular" (click)="anulandoMovimiento.set(m)"><i class="bi bi-x-circle"></i></button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
 } @else {
   <div class="text-center py-5"><span class="spinner-border"></span></div>
+}
+
+@if (anulandoMovimiento(); as m) {
+  <app-confirmacion titulo="¿Anular el movimiento?" textoConfirmar="Anular" textoCancelar="No, volver" [peligro]="true"
+                    [procesando]="procesando()" (confirmar)="confirmarAnulacionMovimiento()" (cancelar)="anulandoMovimiento.set(null)">
+    {{ m.tipo === 'EGRESO' ? 'Egreso' : 'Ingreso' }} de <strong>{{ m.monto | currency }}</strong>: {{ m.motivo }}.
+    Deja de contar en el efectivo esperado.
+  </app-confirmacion>
 }
 
 @if (auth.esAdmin() && historial().length) {
