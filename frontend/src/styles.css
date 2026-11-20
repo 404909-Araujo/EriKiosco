@@ -42,3 +42,21 @@ body {
 .modal-fondo .modal-caja.modal-ancha {
   max-width: 900px;
 }
+
+/* impresión de tickets: solo se muestra la zona del ticket */
+.zona-ticket {
+  display: none;
+}
+
+@media print {
+  body.imprimiendo-ticket {
+    background: #fff !important;
+  }
+  body.imprimiendo-ticket app-root > :not(.zona-ticket) {
+    display: none !important;
+  }
+  body.imprimiendo-ticket .zona-ticket {
+    display: block;
+    margin: 0 3mm;
+  }
+}

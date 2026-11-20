@@ -11,8 +11,8 @@ y un commit propio. Las migraciones nuevas solo agregan columnas o tablas (no bo
 | 0 | Actualización masiva de precios | % por categoría/proveedor, redondeo, vista previa, protección contra doble envío | ✅ |
 | 1 | Costo y margen | `Productos.costo`; la compra actualiza el costo; la venta guarda el costo del momento; ganancia en reportes y margen en productos | ✅ |
 | 2 | Movimientos de caja | Egresos (pago a proveedor, retiro) e ingresos; entran en el efectivo esperado; una compra se puede marcar "pagada con la caja" | ✅ |
-| 3 | Ticket imprimible | Comprobante no fiscal para impresora térmica (58/80 mm) o PDF, desde Vender y desde Ventas | ⏳ |
-| 4 | Importar productos | Archivo CSV (Excel → "Guardar como CSV"), vista previa con errores por fila, alta o actualización por código de barras | |
+| 3 | Ticket imprimible | Comprobante no fiscal para impresora térmica (58/80 mm) o PDF, desde Vender y desde Ventas | ✅ |
+| 4 | Importar productos | Archivo CSV (Excel → "Guardar como CSV"), vista previa con errores por fila, alta o actualización por código de barras | ⏳ |
 | 5 | Atajos en Vender | F2 cobrar, Esc vaciar, F4 cambiar método de pago | |
 | 6 | Auditoría | Registro de anulaciones, correcciones de arqueo y cambios de precio, con usuario y fecha | |
 | 7 | Paginación | Historial de cajas y listados que crecen con el tiempo | |

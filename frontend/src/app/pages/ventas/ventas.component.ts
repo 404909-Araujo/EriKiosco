@@ -7,6 +7,7 @@ import { VentasService } from '../../core/services/ventas.service';
 import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
 import { hoy } from '../../core/fechas';
+import { TicketService } from '../../core/ticket.service';
 
 @Component({
   selector: 'app-ventas',
@@ -16,6 +17,7 @@ import { hoy } from '../../core/fechas';
 export class VentasComponent implements OnInit {
   private ventasService = inject(VentasService);
   auth = inject(AuthService);
+  tickets = inject(TicketService);
   readonly nombreMetodo = nombreMetodo;
 
   fecha = signal(hoy());

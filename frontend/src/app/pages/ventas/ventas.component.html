@@ -28,6 +28,7 @@
               <td>{{ nombreMetodo(v.metodoPago) }}</td>
               <td class="monto fw-semibold">{{ v.total | currency }}</td>
               <td class="text-end">
+                <button class="btn btn-sm btn-outline-secondary me-2" title="Imprimir ticket" (click)="$event.stopPropagation(); tickets.imprimir(v)"><i class="bi bi-printer"></i></button>
                 <i class="bi" [class.bi-chevron-down]="abierta() !== v.id" [class.bi-chevron-up]="abierta() === v.id"></i>
                 @if (auth.esAdmin()) {
                   <button class="btn btn-sm btn-outline-danger ms-2" (click)="$event.stopPropagation(); anular(v)">Anular</button>

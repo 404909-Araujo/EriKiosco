@@ -40,3 +40,8 @@
 <main [class.container-fluid]="auth.logueado()" [class.py-3]="auth.logueado()">
   <router-outlet />
 </main>
+
+<!-- solo se ve al imprimir un ticket (ver TicketService) -->
+<div class="zona-ticket">
+  @if (tickets.aImprimir(); as t) { <app-ticket [ticket]="t" [config]="tickets.configuracion()" /> }
+</div>

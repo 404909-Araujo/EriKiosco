@@ -1,6 +1,7 @@
 <h1 class="h3 mb-3"><i class="bi bi-person-circle"></i> Mi cuenta</h1>
 
-<div class="card" style="max-width: 440px;">
+<div class="d-flex flex-wrap gap-3 align-items-start">
+<div class="card" style="max-width: 440px; width: 100%;">
   <div class="card-body">
     <p class="mb-4">
       <strong>{{ auth.usuario()?.nombre }}</strong>
@@ -33,4 +34,42 @@
       <button type="submit" class="btn btn-primary" [disabled]="guardando()">Guardar</button>
     </form>
   </div>
+</div>
+
+<div class="card" style="max-width: 640px; width: 100%;">
+  <div class="card-body">
+    <h2 class="h5">Ticket</h2>
+    <p class="text-muted small">Comprobante no fiscal para la impresora de tickets. Se guarda en esta computadora.</p>
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <label class="form-label" for="nombreNegocio">Nombre del negocio</label>
+        <input id="nombreNegocio" class="form-control mb-2" maxlength="40" [ngModel]="ticket().nombreNegocio" (ngModelChange)="cambiarTicket('nombreNegocio', $event)">
+        <label class="form-label" for="encabezado">Encabezado <small class="text-muted">(dirección, teléfono…)</small></label>
+        <textarea id="encabezado" class="form-control mb-2" rows="3" [ngModel]="ticket().encabezado" (ngModelChange)="cambiarTicket('encabezado', $event)"></textarea>
+        <label class="form-label" for="pie">Pie</label>
+        <input id="pie" class="form-control mb-2" maxlength="60" [ngModel]="ticket().pie" (ngModelChange)="cambiarTicket('pie', $event)">
+        <label class="form-label" for="ancho">Ancho del papel</label>
+        <select id="ancho" class="form-select mb-2" [ngModel]="ticket().anchoMm" (ngModelChange)="cambiarTicket('anchoMm', +$event === 58 ? 58 : 80)">
+          <option [ngValue]="80">80 mm</option>
+          <option [ngValue]="58">58 mm</option>
+        </select>
+        <div class="form-check mb-3">
+          <input id="alCobrar" type="checkbox" class="form-check-input" [ngModel]="ticket().imprimirAlCobrar" (ngModelChange)="cambiarTicket('imprimirAlCobrar', $event)">
+          <label for="alCobrar" class="form-check-label">Imprimir automáticamente al cobrar</label>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-primary" (click)="guardarTicket()">Guardar</button>
+          <button type="button" class="btn btn-outline-secondary" (click)="probarTicket()"><i class="bi bi-printer"></i> Imprimir prueba</button>
+        </div>
+        @if (ticketGuardado()) { <div class="text-success small mt-2"><i class="bi bi-check"></i> Guardado</div> }
+      </div>
+      <div class="col-sm-6">
+        <div class="text-muted small mb-1">Vista previa</div>
+        <div class="border rounded p-2 bg-white d-inline-block">
+          <app-ticket [ticket]="ejemplo" [config]="ticket()" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 </div>

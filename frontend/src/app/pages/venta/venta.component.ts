@@ -7,6 +7,7 @@ import { ProductosService } from '../../core/services/productos.service';
 import { PromocionesService } from '../../core/services/promociones.service';
 import { NuevaVenta, VentasService } from '../../core/services/ventas.service';
 import { CajaService } from '../../core/services/caja.service';
+import { TicketService } from '../../core/ticket.service';
 import { mensajeDeError } from '../../core/errores';
 
 /** Un renglón del carrito: un producto suelto o una promoción (combo). */
@@ -24,6 +25,7 @@ export class VentaComponent implements OnInit {
   private promocionesService = inject(PromocionesService);
   private ventasService = inject(VentasService);
   private cajaService = inject(CajaService);
+  tickets = inject(TicketService);
 
   private buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
 
@@ -39,7 +41,7 @@ export class VentaComponent implements OnInit {
   pagaCon = signal<number | null>(null);
   cobrando = signal(false);
   error = signal('');
-  ultimaVenta = signal<{ venta: Venta; vuelto: number | null } | null>(null);
+  ultimaVenta = signal<{ venta: Venta; pagaCon: number | null; vuelto: number | null } | null>(null);
 
   /** Productos que coinciden con lo escrito (por nombre, categoría o código). */
   filtrados = computed(() => {
@@ -187,6 +189,7 @@ export class VentaComponent implements OnInit {
     this.cobrando.set(true);
     this.error.set('');
     const vuelto = this.vuelto();
+    const pagaCon = this.metodo() === 'EFECTIVO' ? this.pagaCon() : null;
     const items: NuevaVenta['items'] = [];
     const promociones: NuevaVenta['promociones'] = [];
     for (const r of this.carrito()) {
@@ -195,7 +198,8 @@ export class VentaComponent implements OnInit {
     }
     this.ventasService.registrar({ metodoPago: this.metodo(), items, promociones }).subscribe({
       next: venta => {
-        this.ultimaVenta.set({ venta, vuelto });
+        this.ultimaVenta.set({ venta, pagaCon, vuelto });
+        if (this.tickets.configuracion().imprimirAlCobrar) this.tickets.imprimir(venta, pagaCon, vuelto);
         this.carrito.set([]);
         this.pagaCon.set(null);
         this.metodo.set('EFECTIVO');

@@ -81,6 +81,9 @@
             @if (uv.vuelto !== null && uv.vuelto > 0) {
               <div class="fs-5 mt-1">Vuelto: <strong>{{ uv.vuelto | currency }}</strong></div>
             }
+            <button type="button" class="btn btn-sm btn-outline-success mt-2 d-block" (click)="tickets.imprimir(uv.venta, uv.pagaCon, uv.vuelto)">
+              <i class="bi bi-printer"></i> Imprimir ticket
+            </button>
           </div>
         }
 

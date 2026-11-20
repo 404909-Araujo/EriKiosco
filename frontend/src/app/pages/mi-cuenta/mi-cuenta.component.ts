@@ -3,6 +3,9 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { AuthService } from '../../core/auth.service';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { mensajeDeError } from '../../core/errores';
+import { FormsModule } from '@angular/forms';
+import { ConfiguracionTicket, TicketAImprimir, TicketService } from '../../core/ticket.service';
+import { TicketComponent } from '../../core/ticket.component';
 
 /** La nueva contraseña y su repetición tienen que coincidir. */
 function coinciden(grupo: AbstractControl): ValidationErrors | null {
@@ -13,7 +16,7 @@ function coinciden(grupo: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-mi-cuenta',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FormsModule, TicketComponent],
   templateUrl: './mi-cuenta.component.html',
 })
 export class MiCuentaComponent {
@@ -29,6 +32,38 @@ export class MiCuentaComponent {
   guardando = signal(false);
   error = signal('');
   ok = signal(false);
+
+  // configuración del ticket (se guarda en esta PC)
+  private tickets = inject(TicketService);
+  ticket = signal<ConfiguracionTicket>({ ...this.tickets.configuracion() });
+  ticketGuardado = signal(false);
+  readonly ejemplo: TicketAImprimir = {
+    venta: {
+      id: 123, fecha: new Date().toISOString(), total: 2550, metodoPago: 'EFECTIVO', cajaId: 1, activo: true,
+      usuarioId: 1, usuarioNombre: 'Cajero',
+      items: [
+        { productoId: 1, productoNombre: 'Alfajor triple', cantidad: 2, precioUnitario: 850, subtotal: 1700 },
+        { productoId: 2, productoNombre: 'Agua 500 ml', cantidad: 1, precioUnitario: 850, subtotal: 850 },
+      ],
+    },
+    pagaCon: 3000,
+    vuelto: 450,
+  };
+
+  cambiarTicket<K extends keyof ConfiguracionTicket>(campo: K, valor: ConfiguracionTicket[K]): void {
+    this.ticket.update(t => ({ ...t, [campo]: valor }));
+    this.ticketGuardado.set(false);
+  }
+
+  guardarTicket(): void {
+    this.tickets.guardar(this.ticket());
+    this.ticketGuardado.set(true);
+  }
+
+  probarTicket(): void {
+    this.tickets.guardar(this.ticket());
+    this.tickets.imprimir(this.ejemplo.venta, this.ejemplo.pagaCon, this.ejemplo.vuelto);
+  }
 
   cambiar(): void {
     if (this.form.invalid) {
