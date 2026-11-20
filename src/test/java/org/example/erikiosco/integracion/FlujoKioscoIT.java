@@ -396,6 +396,53 @@ class FlujoKioscoIT {
         mvc.perform(json(con(tokenAdmin, put("/caja/999999/arqueo")), correccion)).andExpect(status().isNotFound());
     }
 
+    // ---------- actualización masiva de precios ----------
+
+    @Test
+    @Order(80)
+    void aumentoDePreciosPorCategoria_conVistaPreviaYAplicar() throws Exception {
+        String vistaPrevia = """
+                {"porcentaje":10,"redondeo":"DIEZ","categoria":"golosinas"}""";
+
+        mvc.perform(json(con(tokenCajero, post("/productos/precios/vista-previa")), vistaPrevia))
+                .andExpect(status().isForbidden());
+
+        // la vista previa calcula pero no guarda: 850 + 10 % = 935 → redondeado a 940
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), vistaPrevia))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].productoId").value(alfajorId))
+                .andExpect(jsonPath("$[0].proveedorNombre").value("Distribuidora Sur"))
+                .andExpect(jsonPath("$[0].precioActual").value(850.00))
+                .andExpect(jsonPath("$[0].precioNuevo").value(940.00));
+        mvc.perform(con(tokenAdmin, get("/productos/" + alfajorId))).andExpect(jsonPath("$.precio").value(850.00));
+
+        String aplicar = """
+                {"porcentaje":10,"redondeo":"DIEZ","productos":[{"productoId":%d,"precioActual":%s}]}""";
+
+        // con un precio distinto al de la vista previa no se aplica
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/aplicar")), aplicar.formatted(alfajorId, "800")))
+                .andExpect(status().isConflict());
+
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/aplicar")), aplicar.formatted(alfajorId, "850")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].precioNuevo").value(940.00));
+        mvc.perform(con(tokenAdmin, get("/productos/" + alfajorId))).andExpect(jsonPath("$.precio").value(940.00));
+
+        // mandar dos veces el mismo pedido no aumenta dos veces
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/aplicar")), aplicar.formatted(alfajorId, "850")))
+                .andExpect(status().isConflict());
+        mvc.perform(con(tokenAdmin, get("/productos/" + alfajorId))).andExpect(jsonPath("$.precio").value(940.00));
+
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), """
+                        {"porcentaje":0,"redondeo":"NINGUNO"}"""))
+                .andExpect(status().isConflict());
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), """
+                        {"porcentaje":600,"redondeo":"NINGUNO"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.porcentaje").exists());
+    }
+
     // ---------- helpers ----------
 
     private static String ventaDePromo(int cantidad) {

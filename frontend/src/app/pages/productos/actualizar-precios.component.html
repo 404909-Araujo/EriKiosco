@@ -1,0 +1,108 @@
+<div class="modal-fondo" (click)="cerrar.emit()">
+  <div class="modal-caja modal-ancha card" (click)="$event.stopPropagation()">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h2 class="h5 mb-1"><i class="bi bi-graph-up-arrow"></i> Actualizar precios</h2>
+          <p class="text-muted small mb-3">Primero mirás cómo quedan; recién se guardan cuando confirmás.</p>
+        </div>
+        <button type="button" class="btn-close" (click)="cerrar.emit()" title="Cerrar"></button>
+      </div>
+
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label" for="porcentaje">Porcentaje</label>
+          <div class="input-group">
+            <input id="porcentaje" type="number" class="form-control" step="any" min="-90" max="500" placeholder="Ej: 15"
+                   [ngModel]="porcentaje()" (ngModelChange)="cambiar(porcentaje, $event === '' || $event === null ? null : +$event)"
+                   (keydown.enter)="verVistaPrevia()">
+            <span class="input-group-text">%</span>
+          </div>
+          <div class="form-text">Negativo para bajar.</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label" for="redondeo">Redondeo</label>
+          <select id="redondeo" class="form-select" [ngModel]="redondeo()" (ngModelChange)="cambiar(redondeo, $event)">
+            @for (r of redondeos; track r.valor) { <option [ngValue]="r.valor">{{ r.nombre }}</option> }
+          </select>
+          <div class="form-text d-none d-lg-block">&nbsp;</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label" for="categoria">Categoría</label>
+          <select id="categoria" class="form-select" [ngModel]="categoria()" (ngModelChange)="cambiar(categoria, $event)">
+            <option [ngValue]="null">Todas</option>
+            @for (c of categorias(); track c) { <option [ngValue]="c">{{ c }}</option> }
+          </select>
+          <div class="form-text d-none d-lg-block">&nbsp;</div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label" for="proveedorPrecios">Proveedor</label>
+          <select id="proveedorPrecios" class="form-select" [ngModel]="idProveedor()" (ngModelChange)="cambiar(idProveedor, $event)">
+            <option [ngValue]="null">Todos</option>
+            @for (p of proveedores(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }}</option> }
+          </select>
+          <div class="form-text d-none d-lg-block">&nbsp;</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-outline-primary mt-2" [disabled]="cargando()" (click)="verVistaPrevia()">
+        @if (cargando() && !vista()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        <i class="bi bi-eye"></i> Ver vista previa
+      </button>
+
+      @if (error()) { <div class="alert alert-danger mt-3 mb-0 py-2">{{ error() }}</div> }
+
+      @if (vista(); as filas) {
+        <hr>
+        @if (filas.length) {
+          <div class="table-responsive" style="max-height: 50vh;">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="sticky-top bg-white">
+                <tr>
+                  <th style="width: 2rem;">
+                    <input type="checkbox" class="form-check-input" [checked]="todosElegidos()" (change)="alternarTodos()" title="Tildar / destildar todos">
+                  </th>
+                  <th>Producto</th><th class="d-none d-md-table-cell">Categoría</th><th class="d-none d-md-table-cell">Proveedor</th>
+                  <th class="text-end">Precio actual</th><th class="text-end">Precio nuevo</th><th class="text-end d-none d-sm-table-cell">Variación</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of filas; track r.productoId) {
+                  @let elegido = !excluidos().has(r.productoId);
+                  @let v = variacion(r);
+                  <tr class="cursor-pointer" [class.text-muted]="!elegido" (click)="alternar(r.productoId)">
+                    <td><input type="checkbox" class="form-check-input" [checked]="elegido" (click)="$event.stopPropagation()" (change)="alternar(r.productoId)"></td>
+                    <td class="fw-semibold">{{ r.nombre }}</td>
+                    <td class="d-none d-md-table-cell">{{ r.categoria }}</td>
+                    <td class="d-none d-md-table-cell"><small>{{ r.proveedorNombre }}</small></td>
+                    <td class="monto">{{ r.precioActual | currency }}</td>
+                    <td class="monto fw-semibold" [class.text-decoration-line-through]="!elegido">{{ r.precioNuevo | currency }}</td>
+                    <td class="monto d-none d-sm-table-cell" [class.text-warning]="v !== null && v > 0.5">
+                      @if (v === null) { — } @else { {{ v > 0 ? '+' : '' }}{{ v | percent:'1.0-1' }} }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+            <span class="text-muted small">
+              {{ elegidos().length }} de {{ filas.length }} productos seleccionados.<br>
+              <i class="bi bi-info-circle"></i> Las promociones mantienen su precio fijo: revisalas después del aumento.
+            </span>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-secondary" (click)="cerrar.emit()">Cancelar</button>
+              <button type="button" class="btn btn-primary" [disabled]="cargando() || !elegidos().length" (click)="aplicar()">
+                @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                Aplicar a {{ elegidos().length }} {{ elegidos().length === 1 ? 'producto' : 'productos' }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <p class="text-muted mb-0">No hay productos activos con esos filtros.</p>
+        }
+      }
+    </div>
+  </div>
+</div>

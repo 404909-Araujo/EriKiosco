@@ -27,6 +27,15 @@ public interface ProductosRepository extends JpaRepository<ProductoEntity, Long>
     List<ProductoEntity> buscar(@Param("texto") String texto, @Param("soloActivos") boolean soloActivos);
     List<ProductoEntity> findByProveedor(ProveedoresEntity proveedor);
 
+    /** Productos activos (con su proveedor), filtrando opcionalmente por categoría y proveedor. */
+    @Query("""
+            select p from ProductoEntity p join fetch p.proveedor pr
+            where p.activo = true
+              and (:categoria is null or lower(p.categoria) = lower(:categoria))
+              and (:idProveedor is null or pr.id = :idProveedor)
+            order by p.categoria, p.nombre""")
+    List<ProductoEntity> activosParaActualizarPrecio(@Param("categoria") String categoria, @Param("idProveedor") Long idProveedor);
+
     @Query("select p from ProductoEntity p where p.activo = true and p.stockActual <= p.stockMinimo order by p.nombre")
     List<ProductoEntity> findConStockBajo();
 

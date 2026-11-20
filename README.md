@@ -55,6 +55,10 @@ Reglas que aplica el servidor:
 - **Promociones.** Un combo de productos a precio fijo, con vigencia opcional. Al venderla se descuenta el stock de
   cada producto, y el precio promocional se reparte entre los renglones en proporción al precio regular
   (así anular la venta y los reportes por producto siguen funcionando igual).
+- **Actualización de precios.** Un porcentaje (positivo o negativo) aplicado en bloque a todos los productos activos,
+  a una categoría o a un proveedor, con redondeo hacia arriba a $1, $10, $50 o $100. Primero se pide la vista previa
+  (no guarda nada) y después se aplica a los productos elegidos, mandando el precio que se vio: si alguno cambió
+  mientras tanto, o si el mismo pedido llega dos veces, no se modifica ninguno.
 - **Compras.** Suman stock. El precio unitario es el costo que cobró el proveedor.
 - **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
   Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
@@ -99,7 +103,7 @@ En `frontend/` hay una aplicación **Angular 19 + Bootstrap 5** para usar el sis
 - **Venta rápida:** escanear o buscar productos, carrito, método de pago y vuelto.
 - **Caja:** apertura, totales en vivo y cierre con arqueo.
 - **Historial** de ventas y compras, y registro de mercadería recibida.
-- **ADMIN:** productos (con alerta de stock bajo) y promociones, proveedores, usuarios y reportes.
+- **ADMIN:** productos (con alerta de stock bajo y aumento de precios en bloque) y promociones, proveedores, usuarios y reportes.
 
 ```bash
 cd frontend

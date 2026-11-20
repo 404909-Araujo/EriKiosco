@@ -6,10 +6,11 @@ import { ProductoForm, ProductosService } from '../../core/services/productos.se
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
 import { PromocionesComponent } from './promociones.component';
+import { ActualizarPreciosComponent } from './actualizar-precios.component';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PromocionesComponent],
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PromocionesComponent, ActualizarPreciosComponent],
   templateUrl: './productos.component.html',
 })
 export class ProductosComponent implements OnInit {
@@ -22,6 +23,8 @@ export class ProductosComponent implements OnInit {
   soloStockBajo = signal(false);
   pestana = signal<'productos' | 'promociones'>('productos');
   error = signal('');
+  aviso = signal('');
+  actualizandoPrecios = signal(false);
   errorModal = signal('');
   guardando = signal(false);
 
@@ -91,6 +94,12 @@ export class ProductosComponent implements OnInit {
       next: () => { this.editando.set(null); this.guardando.set(false); this.cargar(); },
       error: err => { this.errorModal.set(mensajeDeError(err)); this.guardando.set(false); },
     });
+  }
+
+  preciosActualizados(cantidad: number): void {
+    this.actualizandoPrecios.set(false);
+    this.aviso.set(`Se actualizó el precio de ${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}.`);
+    this.cargar();
   }
 
   cambiarEstado(p: Producto): void {

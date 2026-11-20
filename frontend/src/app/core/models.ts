@@ -52,6 +52,26 @@ export interface Producto {
   idProveedor: number;
 }
 
+export type Redondeo = 'NINGUNO' | 'PESO' | 'DIEZ' | 'CINCUENTA' | 'CIEN';
+
+export const REDONDEOS: { valor: Redondeo; nombre: string }[] = [
+  { valor: 'NINGUNO', nombre: 'Sin redondear (centavos)' },
+  { valor: 'PESO', nombre: 'Al peso, hacia arriba' },
+  { valor: 'DIEZ', nombre: 'A $10, hacia arriba' },
+  { valor: 'CINCUENTA', nombre: 'A $50, hacia arriba' },
+  { valor: 'CIEN', nombre: 'A $100, hacia arriba' },
+];
+
+/** Renglón de la vista previa (o del resultado) de un aumento de precios. */
+export interface PrecioNuevo {
+  productoId: number;
+  nombre: string;
+  categoria: string;
+  proveedorNombre: string;
+  precioActual: number;
+  precioNuevo: number;
+}
+
 export interface ProductoEnPromocion {
   productoId: number;
   productoNombre: string;
