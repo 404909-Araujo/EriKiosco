@@ -5,7 +5,10 @@ import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.ActualizacionPreciosDto;
 import org.example.erikiosco.DTO.AplicarPreciosDto;
 import org.example.erikiosco.DTO.PrecioNuevoDto;
+import org.example.erikiosco.DTO.ImportacionProductosDto;
 import org.example.erikiosco.DTO.ProductosDto;
+import org.example.erikiosco.DTO.ResultadoImportacionDto;
+import org.example.erikiosco.services.ImportacionProductosService;
 import org.example.erikiosco.services.ActualizacionPreciosService;
 import org.example.erikiosco.services.ProductosService;
 import org.springframework.http.HttpStatus;
@@ -20,6 +23,7 @@ public class ProductosController {
 
     private final ProductosService productosService;
     private final ActualizacionPreciosService actualizacionPreciosService;
+    private final ImportacionProductosService importacionProductosService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -77,5 +81,17 @@ public class ProductosController {
     @PostMapping("/precios/aplicar")
     public List<PrecioNuevoDto> aplicarPrecios(@Valid @RequestBody AplicarPreciosDto pedido) {
         return actualizacionPreciosService.aplicar(pedido);
+    }
+
+    /** Importación desde planilla: dice qué pasaría con cada fila, sin guardar. */
+    @PostMapping("/importacion/vista-previa")
+    public ResultadoImportacionDto vistaPreviaDeImportacion(@Valid @RequestBody ImportacionProductosDto pedido) {
+        return importacionProductosService.vistaPrevia(pedido);
+    }
+
+    /** Importa la planilla (todo o nada). */
+    @PostMapping("/importacion/aplicar")
+    public ResultadoImportacionDto importar(@Valid @RequestBody ImportacionProductosDto pedido) {
+        return importacionProductosService.aplicar(pedido);
     }
 }

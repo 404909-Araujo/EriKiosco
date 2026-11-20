@@ -74,6 +74,15 @@ export interface PrecioNuevo {
   precioNuevo: number;
 }
 
+/** Resultado de analizar (o importar) una planilla de productos. */
+export interface ResultadoImportacion {
+  altas: number;
+  actualizaciones: number;
+  conErrores: number;
+  aplicado: boolean;
+  filas: { numero: number; accion: 'ALTA' | 'ACTUALIZACION' | 'ERROR'; productoId: number | null; nombre: string | null; errores: string[] }[];
+}
+
 export interface ProductoEnPromocion {
   productoId: number;
   productoNombre: string;

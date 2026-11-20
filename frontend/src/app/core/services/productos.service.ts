@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PrecioNuevo, Producto, Redondeo } from '../models';
+import { PrecioNuevo, Producto, Redondeo, ResultadoImportacion } from '../models';
 
 export type ProductoForm = Omit<Producto, 'id' | 'activo'>;
 
@@ -11,6 +11,23 @@ export interface PedidoVistaPrevia {
   redondeo: Redondeo;
   categoria: string | null;
   idProveedor: number | null;
+}
+
+export interface FilaImportacion {
+  numero: number;
+  codigoBarras?: string;
+  nombre?: string;
+  categoria?: string;
+  precio?: string;
+  costo?: string;
+  stockActual?: string;
+  stockMinimo?: string;
+  proveedor?: string;
+}
+
+export interface PedidoImportacion {
+  idProveedorPorDefecto: number | null;
+  filas: FilaImportacion[];
 }
 
 export interface PedidoAplicarPrecios {
@@ -56,5 +73,13 @@ export class ProductosService {
 
   aplicarPrecios(pedido: PedidoAplicarPrecios): Observable<PrecioNuevo[]> {
     return this.http.post<PrecioNuevo[]>(`${this.url}/precios/aplicar`, pedido);
+  }
+
+  vistaPreviaDeImportacion(pedido: PedidoImportacion): Observable<ResultadoImportacion> {
+    return this.http.post<ResultadoImportacion>(`${this.url}/importacion/vista-previa`, pedido);
+  }
+
+  importar(pedido: PedidoImportacion): Observable<ResultadoImportacion> {
+    return this.http.post<ResultadoImportacion>(`${this.url}/importacion/aplicar`, pedido);
   }
 }

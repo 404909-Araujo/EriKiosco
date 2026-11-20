@@ -1,16 +1,17 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Producto, Proveedor } from '../../core/models';
+import { Producto, Proveedor, ResultadoImportacion } from '../../core/models';
 import { ProductoForm, ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
 import { PromocionesComponent } from './promociones.component';
 import { ActualizarPreciosComponent } from './actualizar-precios.component';
+import { ImportarProductosComponent } from './importar-productos.component';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PercentPipe, PromocionesComponent, ActualizarPreciosComponent],
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PercentPipe, PromocionesComponent, ActualizarPreciosComponent, ImportarProductosComponent],
   templateUrl: './productos.component.html',
 })
 export class ProductosComponent implements OnInit {
@@ -25,6 +26,7 @@ export class ProductosComponent implements OnInit {
   error = signal('');
   aviso = signal('');
   actualizandoPrecios = signal(false);
+  importando = signal(false);
   errorModal = signal('');
   guardando = signal(false);
 
@@ -100,6 +102,13 @@ export class ProductosComponent implements OnInit {
   preciosActualizados(cantidad: number): void {
     this.actualizandoPrecios.set(false);
     this.aviso.set(`Se actualizó el precio de ${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}.`);
+    this.cargar();
+  }
+
+  productosImportados(r: ResultadoImportacion): void {
+    this.importando.set(false);
+    const n = (x: number, uno: string, varios: string) => `${x} ${x === 1 ? uno : varios}`;
+    this.aviso.set(`Importación lista: ${n(r.altas, 'producto nuevo', 'productos nuevos')} y ${n(r.actualizaciones, 'actualizado', 'actualizados')}.`);
     this.cargar();
   }
 

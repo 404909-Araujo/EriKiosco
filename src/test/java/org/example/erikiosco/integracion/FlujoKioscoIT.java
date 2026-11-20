@@ -517,6 +517,53 @@ class FlujoKioscoIT {
         mvc.perform(con(tokenCajero, get("/caja/actual"))).andExpect(jsonPath("$.efectivoEsperado").value(esperado));
     }
 
+    // ---------- importación de productos desde planilla ----------
+
+    @Test
+    @Order(100)
+    void importarProductosDesdePlanilla_todoONada() throws Exception {
+        String filasValidas = """
+                {"numero":2,"codigoBarras":"7790001","precio":"1.000,00"},
+                {"numero":3,"codigoBarras":"7790002","nombre":"gaseosa 500ml","costo":"900"},
+                {"numero":4,"codigoBarras":"7790003","nombre":"Turrón","categoria":"Golosinas","precio":"300","stockActual":"10"}""";
+        String conError = """
+                {"idProveedorPorDefecto":%d,"filas":[%s,
+                {"numero":5,"nombre":"Caramelo","precio":"abc"}]}""".formatted(proveedorId, filasValidas);
+
+        mvc.perform(json(con(tokenCajero, post("/productos/importacion/vista-previa")), conError)).andExpect(status().isForbidden());
+
+        mvc.perform(json(con(tokenAdmin, post("/productos/importacion/vista-previa")), conError))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.altas").value(1))
+                .andExpect(jsonPath("$.actualizaciones").value(2))
+                .andExpect(jsonPath("$.conErrores").value(1))
+                .andExpect(jsonPath("$.filas[0].accion").value("ACTUALIZACION"))
+                .andExpect(jsonPath("$.filas[1].productoId").value(gaseosaId)) // encontrada por nombre
+                .andExpect(jsonPath("$.filas[2].accion").value("ALTA"))
+                .andExpect(jsonPath("$.filas[3].accion").value("ERROR"))
+                .andExpect(jsonPath("$.filas[3].errores", hasSize(2))); // falta categoría y el precio no es número
+
+        // con una fila mala no se importa nada
+        mvc.perform(json(con(tokenAdmin, post("/productos/importacion/aplicar")), conError)).andExpect(status().isConflict());
+        mvc.perform(con(tokenAdmin, get("/productos/" + alfajorId))).andExpect(jsonPath("$.precio").value(940.00));
+
+        mvc.perform(json(con(tokenAdmin, post("/productos/importacion/aplicar")), """
+                        {"idProveedorPorDefecto":%d,"filas":[%s]}""".formatted(proveedorId, filasValidas)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.aplicado").value(true))
+                .andExpect(jsonPath("$.altas").value(1));
+
+        mvc.perform(con(tokenAdmin, get("/productos/" + alfajorId))).andExpect(jsonPath("$.precio").value(1000.00));
+        mvc.perform(con(tokenAdmin, get("/productos/" + gaseosaId)))
+                .andExpect(jsonPath("$.codigoBarras").value("7790002"))
+                .andExpect(jsonPath("$.costo").value(900.00))
+                .andExpect(jsonPath("$.nombre").value("gaseosa 500ml"));
+        mvc.perform(con(tokenAdmin, get("/productos/codigo/7790003")))
+                .andExpect(jsonPath("$.nombre").value("Turrón"))
+                .andExpect(jsonPath("$.stockActual").value(10.00))
+                .andExpect(jsonPath("$.idProveedor").value(proveedorId));
+    }
+
     // ---------- helpers ----------
 
     private static String ventaDePromo(int cantidad) {

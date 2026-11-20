@@ -1,0 +1,91 @@
+<div class="modal-fondo" (click)="cerrar.emit()">
+  <div class="modal-caja modal-ancha card" (click)="$event.stopPropagation()">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h2 class="h5 mb-1"><i class="bi bi-file-earmark-arrow-up"></i> Importar productos</h2>
+          <p class="text-muted small mb-3">
+            Desde Excel: "Guardar como" → <strong>CSV UTF-8</strong>. Los productos se buscan por código de barras
+            (o por nombre si no tienen código): si existen se actualizan, si no se dan de alta.
+          </p>
+        </div>
+        <button type="button" class="btn-close" (click)="cerrar.emit()" title="Cerrar"></button>
+      </div>
+
+      <div class="row g-3 align-items-end">
+        <div class="col-md-6">
+          <label class="form-label" for="archivo">Archivo CSV</label>
+          <input id="archivo" type="file" class="form-control" accept=".csv,text/csv,.xls,.xlsx" (change)="elegirArchivo($event)">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="proveedorImportacion">Proveedor para los productos nuevos sin proveedor</label>
+          <select id="proveedorImportacion" class="form-select" [ngModel]="idProveedorPorDefecto()" (ngModelChange)="cambiarProveedorPorDefecto($event)">
+            <option [ngValue]="null">Ninguno</option>
+            @for (p of proveedoresActivos(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }}</option> }
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-link px-0 mt-1" (click)="descargarPlantilla()">
+        <i class="bi bi-download"></i> Descargar plantilla de ejemplo
+      </button>
+
+      <details class="small text-muted">
+        <summary>Qué columnas lee y cómo las usa</summary>
+        <ul class="mb-0 mt-1">
+          <li><strong>codigo</strong>, <strong>nombre</strong>, <strong>categoria</strong>, <strong>precio</strong>,
+            <strong>costo</strong>, <strong>stock</strong>, <strong>stock minimo</strong>, <strong>proveedor</strong> (por nombre). El orden no importa.</li>
+          <li>Para un producto nuevo son obligatorios nombre, categoría, precio y proveedor.</li>
+          <li>En uno existente, las celdas vacías no cambian nada y <strong>el stock no se modifica</strong> (se mueve con compras y ventas).</li>
+          <li>Los precios pueden escribirse 1.500, 1500,50 o 1500.50.</li>
+          <li>Si alguna fila tiene errores no se importa ninguna: corregí el archivo y elegilo de nuevo.</li>
+        </ul>
+      </details>
+
+      @if (error()) { <div class="alert alert-danger mt-3 mb-0 py-2">{{ error() }}</div> }
+      @if (cargando() && !resultado()) { <div class="text-center py-3"><span class="spinner-border"></span></div> }
+
+      @if (resultado(); as r) {
+        <hr>
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+          <span class="badge text-bg-success fs-6">{{ r.altas }} nuevos</span>
+          <span class="badge text-bg-primary fs-6">{{ r.actualizaciones }} a actualizar</span>
+          @if (r.conErrores) {
+            <span class="badge text-bg-danger fs-6">{{ r.conErrores }} con errores</span>
+            <div class="form-check ms-2 mb-0">
+              <input id="soloErrores" type="checkbox" class="form-check-input" [ngModel]="soloErrores()" (ngModelChange)="soloErrores.set($event)">
+              <label for="soloErrores" class="form-check-label small">Ver solo las filas con errores</label>
+            </div>
+          }
+          <small class="text-muted ms-auto">{{ nombreArchivo() }}</small>
+        </div>
+
+        <div class="table-responsive" style="max-height: 45vh;">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="sticky-top bg-white"><tr><th>Fila</th><th></th><th>Producto</th><th>Detalle</th></tr></thead>
+            <tbody>
+              @for (f of filasVisibles(); track f.numero) {
+                <tr [class.table-danger]="f.accion === 'ERROR'">
+                  <td>{{ f.numero }}</td>
+                  <td>
+                    <span class="badge" [class.text-bg-success]="f.accion === 'ALTA'" [class.text-bg-primary]="f.accion === 'ACTUALIZACION'"
+                          [class.text-bg-danger]="f.accion === 'ERROR'">{{ nombreAccion(f.accion) }}</span>
+                  </td>
+                  <td>{{ f.nombre }}</td>
+                  <td><small>{{ f.errores.join(' · ') }}</small></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-3">
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrar.emit()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="cargando() || r.conErrores > 0 || !(r.altas + r.actualizaciones)" (click)="importar()">
+            @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Importar {{ r.altas + r.actualizaciones }} productos
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

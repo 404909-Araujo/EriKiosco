@@ -59,6 +59,9 @@ Reglas que aplica el servidor:
   a una categoría o a un proveedor, con redondeo hacia arriba a $1, $10, $50 o $100. Primero se pide la vista previa
   (no guarda nada) y después se aplica a los productos elegidos, mandando el precio que se vio: si alguno cambió
   mientras tanto, o si el mismo pedido llega dos veces, no se modifica ninguno.
+- **Importar productos.** Desde un CSV (Excel → CSV). Cada fila se busca por código de barras o, si no tiene, por
+  nombre: si existe se actualiza (las celdas vacías no cambian nada y el stock no se toca), si no se da de alta.
+  Primero se ve qué pasará con cada fila; si alguna tiene errores no se importa ninguna.
 - **Compras.** Suman stock. El precio unitario es el costo que cobró el proveedor, y pasa a ser el costo del producto.
 - **Costos y ganancia.** Cada renglón vendido guarda el costo del producto en ese momento (como guarda el precio).
   Los reportes muestran la ganancia bruta y el margen solo sobre lo vendido con costo conocido, e informan aparte
