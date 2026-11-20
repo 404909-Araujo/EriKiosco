@@ -22,11 +22,25 @@ import java.util.List;
 public class UsuariosController {
 
     private final UsuariosService usuariosService;
+    private final org.example.erikiosco.security.IntentosDeLogin intentosDeLogin;
 
-    /** Público. 200 con el token y los datos del usuario, o 401 si las credenciales no son válidas. */
+    /**
+     * Público. 200 con el token y los datos del usuario, 401 si las credenciales no son válidas,
+     * o 429 si hubo demasiados intentos fallidos seguidos (de ese usuario o de esa IP).
+     */
     @PostMapping("/login")
-    public UsuarioLoginResponseDto login(@Valid @RequestBody UsuarioLoginDto usuariosDto) {
-        return usuariosService.login(usuariosDto);
+    public UsuarioLoginResponseDto login(@Valid @RequestBody UsuarioLoginDto usuariosDto,
+                                         jakarta.servlet.http.HttpServletRequest request) {
+        String ip = request.getRemoteAddr();
+        intentosDeLogin.verificar(usuariosDto.getNombre(), ip);
+        try {
+            UsuarioLoginResponseDto respuesta = usuariosService.login(usuariosDto);
+            intentosDeLogin.exito(usuariosDto.getNombre());
+            return respuesta;
+        } catch (org.example.erikiosco.exception.UnauthorizedException e) {
+            intentosDeLogin.fallo(usuariosDto.getNombre(), ip);
+            throw e;
+        }
     }
 
     /** Datos del usuario logueado. */

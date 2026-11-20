@@ -29,7 +29,7 @@ export class UsuariosComponent implements OnInit {
     contrasena: [''], // solo al crear
   });
   formClave = this.fb.group({
-    contrasenaNueva: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]],
+    contrasenaNueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
   });
 
   ngOnInit(): void {
@@ -45,7 +45,7 @@ export class UsuariosComponent implements OnInit {
 
   nuevo(): void {
     this.form.reset({ nombre: '', rol: 'CAJERO', contrasena: '' });
-    this.form.controls.contrasena.setValidators([Validators.required, Validators.minLength(6), Validators.maxLength(72)]);
+    this.form.controls.contrasena.setValidators([Validators.required, Validators.minLength(8), Validators.maxLength(72)]);
     this.form.controls.contrasena.updateValueAndValidity();
     this.errorModal.set('');
     this.editando.set('nuevo');

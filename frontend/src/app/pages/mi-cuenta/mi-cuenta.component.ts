@@ -26,7 +26,7 @@ export class MiCuentaComponent {
 
   form = inject(FormBuilder).nonNullable.group({
     contrasenaActual: ['', Validators.required],
-    contrasenaNueva: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(72)]],
+    contrasenaNueva: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
     repetida: ['', Validators.required],
   }, { validators: coinciden });
 

@@ -56,7 +56,7 @@
             <label class="form-label" for="clave">Contraseña</label>
             <input id="clave" type="password" class="form-control" formControlName="contrasena" autocomplete="new-password"
                    [class.is-invalid]="invalido('contrasena')">
-            <div class="invalid-feedback">Mínimo 6 caracteres</div>
+            <div class="invalid-feedback">Mínimo 8 caracteres</div>
           </div>
         }
         @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }
@@ -75,7 +75,7 @@
       <form class="card-body" [formGroup]="formClave" (ngSubmit)="resetear()" novalidate>
         <h2 class="h5 mb-3">Nueva contraseña para {{ u.nombre }}</h2>
         <input type="password" class="form-control mb-3" formControlName="contrasenaNueva" autocomplete="new-password"
-               placeholder="Mínimo 6 caracteres"
+               placeholder="Mínimo 8 caracteres"
                [class.is-invalid]="formClave.controls.contrasenaNueva.touched && formClave.controls.contrasenaNueva.invalid">
         @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }
         <div class="d-flex justify-content-end gap-2">

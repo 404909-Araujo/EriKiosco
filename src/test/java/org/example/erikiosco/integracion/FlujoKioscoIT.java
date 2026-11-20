@@ -63,6 +63,19 @@ class FlujoKioscoIT {
         tokenAdmin = login(PruebaIntegracion.ADMIN, PruebaIntegracion.ADMIN_CONTRASENA);
     }
 
+    @Test
+    @Order(4)
+    void muchosIntentosFallidos_bloqueanElUsuario_429() throws Exception {
+        String malo = """
+                {"nombre":"intruso","contrasena":"probando-123"}""";
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(json(post("/usuarios/login"), malo)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(json(post("/usuarios/login"), malo))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.mensaje", containsString("Demasiados intentos")));
+    }
+
     // ---------- alta de datos (ADMIN) ----------
 
     @Test
