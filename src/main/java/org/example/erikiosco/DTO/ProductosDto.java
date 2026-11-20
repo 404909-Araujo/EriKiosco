@@ -30,6 +30,10 @@ public class ProductosDto {
     @PositiveOrZero
     private BigDecimal precio;
 
+    /** Opcional: lo que cuesta reponerlo. Cada compra lo actualiza con el precio pagado. */
+    @PositiveOrZero
+    private BigDecimal costo;
+
     @NotNull
     @PositiveOrZero
     private BigDecimal stockActual;

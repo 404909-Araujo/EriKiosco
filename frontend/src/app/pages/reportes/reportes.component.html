@@ -13,20 +13,32 @@
 
 @if (reporte(); as r) {
   <div class="row g-3 mb-3">
-    <div class="col-md-4">
-      <div class="card"><div class="card-body">
+    <div class="col-md-6 col-xl-3">
+      <div class="card h-100"><div class="card-body">
         <div class="text-muted small">Total vendido</div>
         <div class="fs-3 fw-bold">{{ r.total | currency }}</div>
       </div></div>
     </div>
-    <div class="col-md-4">
-      <div class="card"><div class="card-body">
+    <div class="col-md-6 col-xl-3">
+      <div class="card h-100"><div class="card-body">
+        <div class="text-muted small">Ganancia bruta</div>
+        <div class="fs-3 fw-bold text-success">{{ r.ganancia | currency }}</div>
+        @if (r.margen !== null) { <div class="small text-muted">Margen {{ r.margen | percent:"1.0-1" }} sobre lo vendido</div> }
+        @if (r.ventasSinCosto > 0) {
+          <div class="small text-warning-emphasis mt-1" title="Cargá el costo en Productos o registrá una compra para que entren en la ganancia">
+            <i class="bi bi-exclamation-triangle"></i> No incluye {{ r.ventasSinCosto | currency }} de productos sin costo
+          </div>
+        }
+      </div></div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <div class="card h-100"><div class="card-body">
         <div class="text-muted small">Cantidad de ventas</div>
         <div class="fs-3 fw-bold">{{ r.cantidadVentas }}</div>
       </div></div>
     </div>
-    <div class="col-md-4">
-      <div class="card"><div class="card-body">
+    <div class="col-md-6 col-xl-3">
+      <div class="card h-100"><div class="card-body">
         <div class="text-muted small">Ticket promedio</div>
         <div class="fs-3 fw-bold">{{ r.ticketPromedio | currency }}</div>
       </div></div>
@@ -60,7 +72,10 @@
           <div class="mb-2">
             <div class="d-flex justify-content-between small">
               <span>{{ i + 1 }}. {{ p.nombre }}</span>
-              <span><strong>{{ p.cantidad | number:'1.0-2' }}</strong> u. · {{ p.total | currency }}</span>
+              <span>
+                <strong>{{ p.cantidad | number:'1.0-2' }}</strong> u. · {{ p.total | currency }}
+                @if (p.ganancia !== null) { <span class="text-success" title="Ganancia">· +{{ p.ganancia | currency }}</span> }
+              </span>
             </div>
             <div class="progress" style="height: 10px;">
               <div class="progress-bar bg-success" [style.width.%]="porcentaje(p.cantidad, maxProducto())"></div>

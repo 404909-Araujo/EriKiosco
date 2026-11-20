@@ -42,7 +42,7 @@
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead>
-          <tr><th>Nombre</th><th>Categoría</th><th>Código</th><th>Proveedor</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th>Estado</th><th></th></tr>
+          <tr><th>Nombre</th><th>Categoría</th><th>Código</th><th>Proveedor</th><th class="text-end">Costo</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th>Estado</th><th></th></tr>
         </thead>
         <tbody>
           @for (p of visibles(); track p.id) {
@@ -51,7 +51,16 @@
               <td>{{ p.categoria }}</td>
               <td><small class="font-monospace">{{ p.codigoBarras }}</small></td>
               <td>{{ nombreProveedor(p.idProveedor) }}</td>
-              <td class="monto">{{ p.precio | currency }}</td>
+              <td class="monto">
+                @if (p.costo !== null) { {{ p.costo | currency }} } @else { <span class="text-muted">—</span> }
+              </td>
+              <td class="monto">
+                {{ p.precio | currency }}
+                @let rec = recargo(p.precio, p.costo);
+                @if (rec !== null) {
+                  <br><small [class.text-success]="rec > 0" [class.text-danger]="rec <= 0" title="Recargo sobre el costo">{{ rec > 0 ? "+" : "" }}{{ rec | percent:"1.0-0" }}</small>
+                }
+              </td>
               <td class="monto">
                 {{ p.stockActual | number:'1.0-2' }}
                 @if (p.activo && p.stockActual <= p.stockMinimo) {
@@ -68,7 +77,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="8" class="text-center text-muted py-4">No hay productos</td></tr>
+            <tr><td colspan="9" class="text-center text-muted py-4">No hay productos</td></tr>
           }
         </tbody>
       </table>
@@ -108,12 +117,28 @@
             <input id="codigo" class="form-control font-monospace" formControlName="codigoBarras">
           </div>
           <div class="col-sm-6">
+            <label class="form-label" for="costo">Costo <small class="text-muted">(opcional)</small></label>
+            <div class="input-group has-validation">
+              <span class="input-group-text">$</span>
+              <input id="costo" type="number" min="0" step="any" class="form-control" formControlName="costo" [class.is-invalid]="invalido('costo')">
+              <div class="invalid-feedback">Debe ser 0 o más</div>
+            </div>
+            <div class="form-text">Se actualiza solo con cada compra.</div>
+          </div>
+          <div class="col-sm-6">
             <label class="form-label" for="precio">Precio de venta</label>
             <div class="input-group has-validation">
               <span class="input-group-text">$</span>
               <input id="precio" type="number" min="0" step="any" class="form-control" formControlName="precio" [class.is-invalid]="invalido('precio')">
               <div class="invalid-feedback">Debe ser 0 o más</div>
             </div>
+            @let v = form.getRawValue();
+            @let rf = recargo(v.precio, v.costo);
+            @if (rf !== null) {
+              <div class="form-text" [class.text-danger]="rf <= 0">
+                Ganancia {{ v.precio - (v.costo ?? 0) | currency }} por unidad ({{ rf | percent:"1.0-1" }} sobre el costo)
+              </div>
+            }
           </div>
           <div class="col-sm-6">
             <label class="form-label" for="proveedor">Proveedor</label>

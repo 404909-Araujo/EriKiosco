@@ -100,6 +100,7 @@ public class ProductosServiceImpl implements ProductosService {
         p.setCategoria(dto.getCategoria().trim());
         p.setCodigoBarras(codigo);
         p.setPrecio(dto.getPrecio().setScale(2, RoundingMode.HALF_UP));
+        p.setCosto(dto.getCosto() == null ? null : dto.getCosto().setScale(2, RoundingMode.HALF_UP));
         p.setStockActual(dto.getStockActual().setScale(2, RoundingMode.HALF_UP));
         p.setStockMinimo(dto.getStockMinimo().setScale(2, RoundingMode.HALF_UP));
         p.setProveedor(proveedor);

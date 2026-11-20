@@ -85,6 +85,8 @@ public class ComprasServiceImpl implements ComprasService {
             ProductoEntity producto = productosRepository.findByIdParaActualizarStock(item.getProductoId())
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + item.getProductoId()));
             producto.setStockActual(producto.getStockActual().add(item.getCantidad()));
+            // el costo del producto pasa a ser lo último que se pagó por él
+            producto.setCosto(item.getPrecioUnitario().setScale(2, RoundingMode.HALF_UP));
 
             DetalleComprasEntity detalle = new DetalleComprasEntity();
             detalle.setProducto(producto);

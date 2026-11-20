@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Producto, Proveedor } from '../../core/models';
 import { ProductoForm, ProductosService } from '../../core/services/productos.service';
@@ -10,7 +10,7 @@ import { ActualizarPreciosComponent } from './actualizar-precios.component';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PromocionesComponent, ActualizarPreciosComponent],
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PercentPipe, PromocionesComponent, ActualizarPreciosComponent],
   templateUrl: './productos.component.html',
 })
 export class ProductosComponent implements OnInit {
@@ -36,6 +36,7 @@ export class ProductosComponent implements OnInit {
     categoria: ['', [Validators.required, Validators.maxLength(60)]],
     codigoBarras: ['', Validators.maxLength(50)],
     precio: [0, [Validators.required, Validators.min(0)]],
+    costo: [null as number | null, Validators.min(0)],
     stockActual: [0, [Validators.required, Validators.min(0)]],
     stockMinimo: [0, [Validators.required, Validators.min(0)]],
     idProveedor: [0, [Validators.required, Validators.min(1)]],
@@ -66,7 +67,7 @@ export class ProductosComponent implements OnInit {
   }
 
   nuevo(): void {
-    this.form.reset({ nombre: '', categoria: '', codigoBarras: '', precio: 0, stockActual: 0, stockMinimo: 0, idProveedor: 0 });
+    this.form.reset({ nombre: '', categoria: '', codigoBarras: '', precio: 0, costo: null, stockActual: 0, stockMinimo: 0, idProveedor: 0 });
     this.errorModal.set('');
     this.editando.set('nuevo');
   }
@@ -107,6 +108,11 @@ export class ProductosComponent implements OnInit {
       next: () => this.cargar(),
       error: err => this.error.set(mensajeDeError(err)),
     });
+  }
+
+  /** Cuánto se le suma al costo: (precio - costo) / costo. null si no hay costo. */
+  recargo(precio: number | null, costo: number | null): number | null {
+    return costo && precio != null ? (precio - costo) / costo : null;
   }
 
   invalido(campo: keyof typeof this.form.controls): boolean {

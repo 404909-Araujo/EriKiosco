@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { ProductoVendido, ReporteVentas, nombreMetodo } from '../../core/models';
@@ -9,7 +9,7 @@ import { hoy, primerDiaDelMes } from '../../core/fechas';
 
 @Component({
   selector: 'app-reportes',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, PercentPipe],
   templateUrl: './reportes.component.html',
 })
 export class ReportesComponent implements OnInit {

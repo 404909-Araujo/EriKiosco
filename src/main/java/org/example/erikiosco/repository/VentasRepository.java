@@ -1,6 +1,7 @@
 package org.example.erikiosco.repository;
 
 import org.example.erikiosco.DTO.ProductoVendidoDto;
+import org.example.erikiosco.DTO.ResumenCostoDto;
 import org.example.erikiosco.DTO.TotalPorDiaDto;
 import org.example.erikiosco.DTO.TotalPorMetodoDto;
 import org.example.erikiosco.entity.VentasEntity;
@@ -46,9 +47,19 @@ public interface VentasRepository extends JpaRepository<VentasEntity, Long> {
             order by cast(v.fecha as LocalDate)""")
     List<TotalPorDiaDto> totalesPorDiaEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
 
+    /** Lo vendido en renglones con costo conocido y su costo (los totales vienen null si no hay ninguno). */
+    @Query("""
+            select new org.example.erikiosco.DTO.ResumenCostoDto(
+                sum(case when d.costoUnitario is not null then d.total end),
+                sum(d.cantidad * d.costoUnitario))
+            from DetalleVentasEntity d join d.venta v
+            where v.activo = true and v.fecha >= :desde and v.fecha < :hasta""")
+    ResumenCostoDto costosEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
     /** Ranking por cantidad vendida; el tamaño de la página limita cuántos productos trae. */
     @Query("""
-            select new org.example.erikiosco.DTO.ProductoVendidoDto(p.id, p.nombre, sum(d.cantidad), sum(d.total))
+            select new org.example.erikiosco.DTO.ProductoVendidoDto(p.id, p.nombre, sum(d.cantidad), sum(d.total),
+                sum(case when d.costoUnitario is not null then d.total - d.cantidad * d.costoUnitario end))
             from DetalleVentasEntity d join d.venta v join d.producto p
             where v.activo = true and v.fecha >= :desde and v.fecha < :hasta
             group by p.id, p.nombre

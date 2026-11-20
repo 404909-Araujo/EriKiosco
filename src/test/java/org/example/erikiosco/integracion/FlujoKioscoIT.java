@@ -127,6 +127,8 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.usuarioNombre").value("cajero"));
 
         stockDe(alfajorId, 20);
+        // la compra deja como costo del producto lo que se pagó
+        mvc.perform(con(tokenAdmin, get("/productos/" + alfajorId))).andExpect(jsonPath("$.costo").value(500.00));
     }
 
     // ---------- caja y ventas ----------
@@ -226,12 +228,20 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.cantidadVentas").value(2))
                 .andExpect(jsonPath("$.total").value(3850.00)) // 3000 débito + 850 efectivo
                 .andExpect(jsonPath("$.porMetodoPago", hasSize(2)))
-                .andExpect(jsonPath("$.porDia", hasSize(1)));
+                .andExpect(jsonPath("$.porDia", hasSize(1)))
+                // ganancia: el alfajor costó 500 (la compra) y se vendió a 850; la gaseosa no tiene costo cargado
+                .andExpect(jsonPath("$.costo").value(500.00))
+                .andExpect(jsonPath("$.ganancia").value(350.00))
+                .andExpect(jsonPath("$.margen").value(0.4118))
+                .andExpect(jsonPath("$.ventasSinCosto").value(3000.00));
 
         mvc.perform(con(tokenAdmin, get("/reportes/productos-mas-vendidos")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nombre").value("Gaseosa 500ml"))
-                .andExpect(jsonPath("$[0].cantidad").value(2.00));
+                .andExpect(jsonPath("$[0].cantidad").value(2.00))
+                .andExpect(jsonPath("$[0].ganancia").value(nullValue()))
+                .andExpect(jsonPath("$[1].nombre").value("Alfajor"))
+                .andExpect(jsonPath("$[1].ganancia").value(350.00));
     }
 
     @Test

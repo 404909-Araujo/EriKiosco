@@ -59,7 +59,10 @@ Reglas que aplica el servidor:
   a una categoría o a un proveedor, con redondeo hacia arriba a $1, $10, $50 o $100. Primero se pide la vista previa
   (no guarda nada) y después se aplica a los productos elegidos, mandando el precio que se vio: si alguno cambió
   mientras tanto, o si el mismo pedido llega dos veces, no se modifica ninguno.
-- **Compras.** Suman stock. El precio unitario es el costo que cobró el proveedor.
+- **Compras.** Suman stock. El precio unitario es el costo que cobró el proveedor, y pasa a ser el costo del producto.
+- **Costos y ganancia.** Cada renglón vendido guarda el costo del producto en ese momento (como guarda el precio).
+  Los reportes muestran la ganancia bruta y el margen solo sobre lo vendido con costo conocido, e informan aparte
+  cuánto se vendió de productos sin costo. Anular una compra no cambia el costo del producto.
 - **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
   Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
 - **Caja.** Solo puede haber una abierta. Al cerrar se compara el efectivo esperado

@@ -29,6 +29,10 @@ public class ProductoEntity {
     @Column(name="precio",nullable = false,precision = 10, scale = 2)
     private BigDecimal  precio;
 
+    // costo de reposición (último precio de compra); null = desconocido
+    @Column(name="costo", precision = 10, scale = 2)
+    private BigDecimal costo;
+
     @Column(name="stock_actual",nullable = false,precision = 10, scale = 2)
     private BigDecimal  stockActual;
 

@@ -72,7 +72,15 @@ export class ComprasComponent implements OnInit {
 
   actualizar(i: number, campo: keyof RenglonCompra, valor: unknown): void {
     const numero = valor === '' || valor === null ? null : Number(valor);
-    this.renglones.update(r => r.map((x, idx) => idx === i ? { ...x, [campo]: numero } : x));
+    this.renglones.update(r => r.map((x, idx) => {
+      if (idx !== i) return x;
+      const nuevo = { ...x, [campo]: numero };
+      // al elegir el producto se propone su último costo (se puede cambiar)
+      if (campo === 'productoId' && x.precioUnitario === null) {
+        nuevo.precioUnitario = this.productos().find(p => p.id === numero)?.costo ?? null;
+      }
+      return nuevo;
+    }));
   }
 
   registrar(): void {

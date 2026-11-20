@@ -46,6 +46,8 @@ export interface Producto {
   categoria: string;
   codigoBarras: string | null;
   precio: number;
+  /** lo que cuesta reponerlo (último precio de compra); null = sin cargar */
+  costo: number | null;
   stockActual: number;
   stockMinimo: number;
   activo: boolean;
@@ -163,6 +165,12 @@ export interface ReporteVentas {
   cantidadVentas: number;
   total: number;
   ticketPromedio: number;
+  costo: number;
+  ganancia: number;
+  /** ganancia / ventas con costo conocido (0.25 = 25 %); null si no hay */
+  margen: number | null;
+  /** lo vendido de productos sin costo cargado (no entra en la ganancia) */
+  ventasSinCosto: number;
   porMetodoPago: TotalPorMetodo[];
   porDia: { fecha: string; cantidad: number; total: number }[];
 }
@@ -172,6 +180,8 @@ export interface ProductoVendido {
   nombre: string;
   cantidad: number;
   total: number;
+  /** null si el producto nunca tuvo costo cargado */
+  ganancia: number | null;
 }
 
 /** Formato de error de la API. */

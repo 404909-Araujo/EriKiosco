@@ -32,6 +32,10 @@ public class DetalleVentasEntity {
     @Column(name="precio_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
 
+    // costo del producto al momento de la venta (null = desconocido), para calcular la ganancia
+    @Column(name="costo_unitario", precision = 10, scale = 2)
+    private BigDecimal costoUnitario;
+
     @Column(name="total", nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
 

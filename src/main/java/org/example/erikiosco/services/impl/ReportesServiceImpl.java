@@ -3,6 +3,7 @@ package org.example.erikiosco.services.impl;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.ProductoVendidoDto;
 import org.example.erikiosco.DTO.ReporteVentasDto;
+import org.example.erikiosco.DTO.ResumenCostoDto;
 import org.example.erikiosco.DTO.TotalPorMetodoDto;
 import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.repository.VentasRepository;
@@ -39,7 +40,15 @@ public class ReportesServiceImpl implements ReportesService {
         BigDecimal promedio = cantidad == 0 ? BigDecimal.ZERO
                 : total.divide(BigDecimal.valueOf(cantidad), 2, RoundingMode.HALF_UP);
 
-        return new ReporteVentasDto(desde, hasta, cantidad, total, promedio, porMetodo,
+        ResumenCostoDto costos = ventasRepository.costosEntre(inicio, fin);
+        BigDecimal ventasConCosto = valor(costos.ventasConCosto());
+        BigDecimal costo = valor(costos.costo()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal ganancia = ventasConCosto.subtract(costo);
+        BigDecimal margen = ventasConCosto.signum() == 0 ? null : ganancia.divide(ventasConCosto, 4, RoundingMode.HALF_UP);
+        // lo que no tiene costo: renglones de productos sin costo y ventas viejas sin detalle
+        BigDecimal ventasSinCosto = total.subtract(ventasConCosto);
+
+        return new ReporteVentasDto(desde, hasta, cantidad, total, promedio, costo, ganancia, margen, ventasSinCosto, porMetodo,
                 ventasRepository.totalesPorDiaEntre(inicio, fin));
     }
 
@@ -52,6 +61,10 @@ public class ReportesServiceImpl implements ReportesService {
         }
         return ventasRepository.masVendidosEntre(desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay(),
                 PageRequest.of(0, limite));
+    }
+
+    private static BigDecimal valor(BigDecimal x) {
+        return x == null ? BigDecimal.ZERO : x;
     }
 
     private static void validarRango(LocalDate desde, LocalDate hasta) {

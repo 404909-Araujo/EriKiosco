@@ -212,6 +212,7 @@ public class VentasServiceImpl implements VentasService {
         detalle.setProducto(producto);
         detalle.setCantidad(cantidad.setScale(2, RoundingMode.HALF_UP));
         detalle.setPrecioUnitario(precioUnitario);
+        detalle.setCostoUnitario(producto.getCosto());
         detalle.setTotal(subtotal);
         detalle.setPromocion(promo);
         return detalle;
