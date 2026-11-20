@@ -21,7 +21,7 @@ y un commit propio. Las migraciones nuevas solo agregan columnas o tablas (no bo
 
 | # | Paso | Qué incluye |
 |---|------|-------------|
-| 8 | Un solo programa | El backend sirve también el frontend: se abre `http://localhost:8080` y listo |
+| 8 | Un solo programa ✅ | El backend sirve también el frontend: `empaquetar.ps1` arma `instalacion\` con el .jar e `iniciar.bat` |
 | 9 | Arranque automático | Que se inicie al prender la PC (tarea programada o servicio de Windows) |
 | 10 | Backups diarios | Script de `BACKUP DATABASE` programado, conservando los últimos N días |
 

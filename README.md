@@ -21,6 +21,18 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 > **Base vacía:** si no hay usuarios, nadie puede loguearse. Definí `ADMIN_NOMBRE` y `ADMIN_CONTRASENA`
 > (o `erikiosco.admin-inicial.*` en el archivo local) y al arrancar se crea ese primer ADMIN.
 
+## Usarlo en el kiosco (un solo programa)
+
+Para el uso diario no hace falta levantar el frontend aparte: el backend sirve también la aplicación web.
+
+1. Armar la versión: `powershell -ExecutionPolicy Bypass -File .\empaquetar.ps1` (compila todo y deja
+   `instalacion\EriKiosco.jar` e `instalacion\iniciar.bat`).
+2. Copiar `application-local.properties` a la carpeta `instalacion\` (el .jar no lo lleva adentro porque tiene la
+   contraseña de la base y la clave JWT).
+3. Ejecutar `instalacion\iniciar.bat`: abre <http://localhost:8080> en el navegador.
+
+Hace falta Java 17 o más en esa PC. `GET /estado` responde si el servidor está levantado.
+
 ## Roles
 
 | Puede… | CAJERO | ADMIN |
