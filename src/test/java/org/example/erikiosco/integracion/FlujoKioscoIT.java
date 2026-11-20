@@ -573,6 +573,8 @@ class FlujoKioscoIT {
     @Order(110)
     void quedaRegistroDeLasAccionesSensibles() throws Exception {
         mvc.perform(con(tokenCajero, get("/auditoria"))).andExpect(status().isForbidden());
+        mvc.perform(con(tokenCajero, post("/backups"))).andExpect(status().isForbidden());
+        mvc.perform(con(tokenAdmin, get("/backups"))).andExpect(status().isOk());
 
         String registro = mvc.perform(con(tokenAdmin, get("/auditoria")))
                 .andExpect(status().isOk())

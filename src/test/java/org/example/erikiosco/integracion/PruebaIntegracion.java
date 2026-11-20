@@ -21,6 +21,7 @@ import java.lang.annotation.Target;
         "spring.flyway.clean-disabled=false",
         "spring.flyway.baseline-on-migrate=false",
         "spring.jpa.show-sql=false",
+        "erikiosco.backup.automatico=false",
         "erikiosco.admin-inicial.nombre=" + PruebaIntegracion.ADMIN,
         "erikiosco.admin-inicial.contrasena=" + PruebaIntegracion.ADMIN_CONTRASENA,
         // clave solo para tests

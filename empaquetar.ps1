@@ -1,4 +1,4 @@
-# Arma la versión para usar en el kiosco: compila la aplicación web y el backend en un solo .jar
+﻿# Arma la versión para usar en el kiosco: compila la aplicación web y el backend en un solo .jar
 # y deja todo en la carpeta "instalacion\".
 #
 #   powershell -ExecutionPolicy Bypass -File .\empaquetar.ps1

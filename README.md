@@ -33,6 +33,11 @@ Para el uso diario no hace falta levantar el frontend aparte: el backend sirve t
 
 Hace falta Java 17 o más en esa PC. `GET /estado` responde si el servidor está levantado.
 
+**Copias de seguridad.** Mientras el sistema está abierto hace un backup completo de la base todos los días a las
+23:30 (`BACKUP DATABASE`, por la misma conexión). El archivo queda en la carpeta de backups de SQL Server; en
+*Mi cuenta* (ADMIN) se ven los últimos y se puede hacer uno en el momento. Se configura con `BACKUP_AUTOMATICO`,
+`BACKUP_CRON` y `BACKUP_CARPETA`. SQL Server no borra los viejos: conviene copiar el último a otro lado cada tanto.
+
 ## Roles
 
 | Puede… | CAJERO | ADMIN |

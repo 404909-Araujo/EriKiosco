@@ -23,7 +23,7 @@ y un commit propio. Las migraciones nuevas solo agregan columnas o tablas (no bo
 |---|------|-------------|
 | 8 | Un solo programa ✅ | El backend sirve también el frontend: `empaquetar.ps1` arma `instalacion\` con el .jar e `iniciar.bat` |
 | 9 | Arranque automático | Que se inicie al prender la PC (tarea programada o servicio de Windows) |
-| 10 | Backups diarios | Script de `BACKUP DATABASE` programado, conservando los últimos N días |
+| 10 | Backups diarios ✅ | El propio sistema hace `BACKUP DATABASE` todos los días a las 23:30 y a pedido desde *Mi cuenta* (no toca la configuración de la PC) |
 
 ## Fase 3: necesita decisiones o cuentas tuyas
 

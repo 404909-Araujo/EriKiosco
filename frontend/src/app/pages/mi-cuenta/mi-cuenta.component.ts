@@ -6,6 +6,7 @@ import { mensajeDeError } from '../../core/errores';
 import { FormsModule } from '@angular/forms';
 import { ConfiguracionTicket, TicketAImprimir, TicketService } from '../../core/ticket.service';
 import { TicketComponent } from '../../core/ticket.component';
+import { BackupsComponent } from './backups.component';
 
 /** La nueva contraseña y su repetición tienen que coincidir. */
 function coinciden(grupo: AbstractControl): ValidationErrors | null {
@@ -16,7 +17,7 @@ function coinciden(grupo: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-mi-cuenta',
-  imports: [ReactiveFormsModule, FormsModule, TicketComponent],
+  imports: [ReactiveFormsModule, FormsModule, TicketComponent, BackupsComponent],
   templateUrl: './mi-cuenta.component.html',
 })
 export class MiCuentaComponent {
