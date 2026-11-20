@@ -111,7 +111,8 @@ El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.
 
 En `frontend/` hay una aplicación **Angular 19 + Bootstrap 5** para usar el sistema desde el navegador:
 
-- **Venta rápida:** escanear o buscar productos, carrito, método de pago y vuelto.
+- **Venta rápida:** escanear o buscar productos, carrito, método de pago y vuelto. Atajos: <kbd>F2</kbd> cobrar,
+  <kbd>F4</kbd> cambiar método de pago, <kbd>F6</kbd> paga con, <kbd>F9</kbd> vaciar, <kbd>Esc</kbd> limpiar la búsqueda.
 - **Ticket:** comprobante no fiscal para impresora térmica de 58 u 80 mm, desde Vender (o automático al cobrar) y desde
   Ventas. El nombre del negocio, el encabezado y el ancho se configuran en *Mi cuenta* y quedan guardados en esa PC.
 - **Caja:** apertura, totales en vivo y cierre con arqueo.

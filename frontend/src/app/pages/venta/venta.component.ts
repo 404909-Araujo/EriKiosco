@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -26,6 +26,7 @@ export class VentaComponent implements OnInit {
   private ventasService = inject(VentasService);
   private cajaService = inject(CajaService);
   tickets = inject(TicketService);
+  private injector = inject(Injector);
 
   private buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
 
@@ -175,6 +176,45 @@ export class VentaComponent implements OnInit {
 
   quitar(renglon: Renglon): void {
     this.carrito.update(c => c.filter(r => r !== renglon));
+  }
+
+  /**
+   * Atajos de teclado (funcionan aunque el cursor esté en el buscador):
+   * F2 cobrar · F4 siguiente método de pago · F6 "paga con" · F9 vaciar el carrito · Esc limpiar la búsqueda.
+   */
+  @HostListener('document:keydown', ['$event'])
+  atajo(e: KeyboardEvent): void {
+    // si hay un cuadro abierto encima (confirmaciones, etc.), los atajos no se usan
+    if (document.querySelector('.modal-fondo')) return;
+    switch (e.key) {
+      case 'F2':
+        e.preventDefault();
+        this.cobrar();
+        break;
+      case 'F4': {
+        e.preventDefault();
+        const i = this.metodos.findIndex(m => m.valor === this.metodo());
+        this.metodo.set(this.metodos[(i + 1) % this.metodos.length].valor);
+        break;
+      }
+      case 'F6':
+        e.preventDefault();
+        if (this.metodo() === 'EFECTIVO') {
+          document.getElementById('pagaCon')?.focus();
+        } else {
+          this.metodo.set('EFECTIVO');
+          // el campo aparece recién cuando Angular vuelve a dibujar
+          afterNextRender(() => document.getElementById('pagaCon')?.focus(), { injector: this.injector });
+        }
+        break;
+      case 'F9':
+        e.preventDefault();
+        if (this.carrito().length) this.vaciar();
+        break;
+      case 'Escape':
+        this.limpiarBuscador();
+        break;
+    }
   }
 
   vaciar(): void {

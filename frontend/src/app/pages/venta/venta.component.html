@@ -159,8 +159,11 @@
 
         <button class="btn btn-success btn-lg w-100" [disabled]="!puedeCobrar()" (click)="cobrar()">
           @if (cobrando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-          <i class="bi bi-check2-circle"></i> Cobrar {{ total() | currency }}
+          <i class="bi bi-check2-circle"></i> Cobrar {{ total() | currency }} <kbd class="ms-1 small">F2</kbd>
         </button>
+        <div class="text-muted small text-center mt-2 d-none d-lg-block">
+          <kbd>F4</kbd> método de pago · <kbd>F6</kbd> paga con · <kbd>F9</kbd> vaciar · <kbd>Esc</kbd> limpiar búsqueda
+        </div>
       </div>
     </div>
   </div>
