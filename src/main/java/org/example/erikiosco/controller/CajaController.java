@@ -1,5 +1,6 @@
 package org.example.erikiosco.controller;
 
+import org.example.erikiosco.DTO.PaginaDto;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.AperturaCajaDto;
@@ -59,10 +60,11 @@ public class CajaController {
         return cajaService.corregirArqueo(id, dto);
     }
 
-    /** Historial de cajas (solo ADMIN). */
+    /** Historial de cajas, paginado: /caja?pagina=0&tamano=20 (solo ADMIN). */
     @GetMapping
-    public List<CajaDto> historial() {
-        return cajaService.findAll();
+    public PaginaDto<CajaDto> historial(@RequestParam(defaultValue = "0") int pagina,
+                                                                @RequestParam(defaultValue = "20") int tamano) {
+        return cajaService.historial(pagina, tamano);
     }
 
     /** Detalle de una caja (solo ADMIN). */

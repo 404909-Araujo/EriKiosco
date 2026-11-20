@@ -1,5 +1,7 @@
 package org.example.erikiosco.services.impl;
 
+import org.springframework.data.domain.PageRequest;
+import org.example.erikiosco.DTO.PaginaDto;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.AperturaCajaDto;
 import org.example.erikiosco.DTO.CajaDto;
@@ -148,8 +150,13 @@ public class CajaServiceImpl implements CajaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CajaDto> findAll() {
-        return cajaRepository.findAllByOrderByFechaAperturaDesc().stream().map(this::toDTO).toList();
+    public PaginaDto<CajaDto> historial(int pagina, int tamano) {
+        if (pagina < 0 || tamano < 1 || tamano > 100) {
+            throw new BusinessException("La página empieza en 0 y el tamaño va de 1 a 100");
+        }
+        return PaginaDto.de(
+                cajaRepository.findAllByOrderByFechaAperturaDescIdDesc(PageRequest.of(pagina, tamano)),
+                this::toDTO);
     }
 
     @Override

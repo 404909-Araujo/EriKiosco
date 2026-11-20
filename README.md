@@ -103,7 +103,7 @@ Todos los errores tienen el mismo formato:
 | Proveedores | `GET/POST /proveedores` · `GET/PUT /proveedores/{id}` · `PATCH /proveedores/{id}/activar\|desactivar` |
 | Ventas | `POST /ventas` · `GET /ventas?fecha=AAAA-MM-DD` · `GET /ventas/{id}` · `PATCH /ventas/{id}/anular` |
 | Compras | `POST /compras` · `GET /compras?fecha=AAAA-MM-DD` · `GET /compras/{id}` · `PATCH /compras/{id}/anular` |
-| Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja` · `GET /caja/{id}` · `PUT /caja/{id}/arqueo` |
+| Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja?pagina=&tamano=` · `GET /caja/{id}` · `PUT /caja/{id}/arqueo` |
 | Movimientos de caja | `POST /caja/movimientos` · `PATCH /caja/movimientos/{id}/anular` |
 | Auditoría | `GET /auditoria?desde=&hasta=` |
 | Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |

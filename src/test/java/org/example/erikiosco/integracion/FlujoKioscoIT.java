@@ -258,7 +258,10 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.totalVentas").value(3850.00));
 
         mvc.perform(con(tokenCajero, get("/caja/actual"))).andExpect(status().isNotFound());
-        mvc.perform(con(tokenAdmin, get("/caja"))).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(con(tokenAdmin, get("/caja")))
+                .andExpect(jsonPath("$.contenido", hasSize(1)))
+                .andExpect(jsonPath("$.totalElementos").value(1));
+        mvc.perform(con(tokenAdmin, get("/caja?tamano=500"))).andExpect(status().isConflict());
     }
 
     // ---------- usuarios ----------
@@ -388,7 +391,7 @@ class FlujoKioscoIT {
     void adminCorrigeElArqueoDeUnaCajaCerrada() throws Exception {
         // la primera caja del día se cerró con $50 de menos (esperado 5850, contado 5800)
         String historial = mvc.perform(con(tokenAdmin, get("/caja"))).andReturn().getResponse().getContentAsString();
-        List<Number> ids = JsonPath.read(historial, "$[?(@.observaciones == \"faltan 50\")].id");
+        List<Number> ids = JsonPath.read(historial, "$.contenido[?(@.observaciones == \"faltan 50\")].id");
         long cajaId = ids.get(0).longValue();
         String correccion = """
                 {"efectivoContado":5850,"observaciones":"aparecieron los $50 en el recuento"}""";

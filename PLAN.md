@@ -15,7 +15,7 @@ y un commit propio. Las migraciones nuevas solo agregan columnas o tablas (no bo
 | 4 | Importar productos | Archivo CSV (Excel → "Guardar como CSV"), vista previa con errores por fila, alta o actualización por código de barras | ✅ |
 | 5 | Atajos en Vender | F2 cobrar, F4 método de pago, F6 paga con, F9 vaciar, Esc limpiar búsqueda | ✅ |
 | 6 | Auditoría | Registro de anulaciones, correcciones de arqueo y cambios de precio, con usuario y fecha | ✅ |
-| 7 | Paginación | Historial de cajas y listados que crecen con el tiempo | |
+| 7 | Paginación | Historial de cajas paginado (ventas y compras ya se listan por día; auditoría tiene tope) | ✅ |
 
 ## Fase 2: instalación (necesita tu OK porque toca la configuración de la PC)
 

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Caja, MovimientoCaja, TipoMovimiento } from '../models';
+import { Caja, MovimientoCaja, Pagina, TipoMovimiento } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class CajaService {
@@ -38,7 +38,7 @@ export class CajaService {
     return this.http.patch<MovimientoCaja>(`${this.url}/movimientos/${id}/anular`, null);
   }
 
-  historial(): Observable<Caja[]> {
-    return this.http.get<Caja[]>(this.url);
+  historial(pagina = 0, tamano = 15): Observable<Pagina<Caja>> {
+    return this.http.get<Pagina<Caja>>(this.url, { params: { pagina, tamano } });
   }
 }

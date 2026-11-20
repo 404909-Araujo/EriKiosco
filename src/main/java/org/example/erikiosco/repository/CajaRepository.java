@@ -1,5 +1,7 @@
 package org.example.erikiosco.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.example.erikiosco.entity.CajaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -11,5 +13,5 @@ import java.util.Optional;
 public interface CajaRepository extends JpaRepository<CajaEntity, Long> {
     /** La caja abierta, si hay (la base garantiza que haya como mucho una). */
     Optional<CajaEntity> findByFechaCierreIsNull();
-    List<CajaEntity> findAllByOrderByFechaAperturaDesc();
+    Page<CajaEntity> findAllByOrderByFechaAperturaDescIdDesc(Pageable pagina);
 }

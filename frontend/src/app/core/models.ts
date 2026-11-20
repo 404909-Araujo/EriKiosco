@@ -167,6 +167,15 @@ export interface MovimientoCaja {
   activo: boolean;
 }
 
+/** Una página de un listado largo (pagina empieza en 0). */
+export interface Pagina<T> {
+  contenido: T[];
+  pagina: number;
+  tamano: number;
+  totalElementos: number;
+  totalPaginas: number;
+}
+
 export interface Caja {
   id: number;
   abierta: boolean;

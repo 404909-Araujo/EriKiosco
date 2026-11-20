@@ -1,5 +1,6 @@
 package org.example.erikiosco.services;
 
+import org.example.erikiosco.DTO.PaginaDto;
 import org.example.erikiosco.DTO.AperturaCajaDto;
 import org.example.erikiosco.DTO.CajaDto;
 import org.example.erikiosco.DTO.CierreCajaDto;
@@ -30,6 +31,7 @@ public interface CajaService {
     MovimientoCajaDto anularMovimiento(Long id);
     /** Egreso por una compra pagada con la caja; lo usa el servicio de compras dentro de su transacción. */
     MovimientoCajaEntity egresoPorCompra(BigDecimal monto, String motivo, UsuariosEntity usuario);
-    List<CajaDto> findAll();
+    /** Historial de cajas, de la más nueva a la más vieja. */
+    PaginaDto<CajaDto> historial(int pagina, int tamano);
     CajaDto findById(Long id);
 }

@@ -21,6 +21,8 @@ export class CajaComponent implements OnInit {
   caja = signal<Caja | null | undefined>(undefined); // undefined = cargando
   cerrada = signal<Caja | null>(null);                // resultado del último cierre
   historial = signal<Caja[]>([]);
+  paginaHistorial = signal(0);
+  totalPaginasHistorial = signal(1);
   montoInicial = signal<number | null>(null);
   efectivoContado = signal<number | null>(null);
   observaciones = signal('');
@@ -163,10 +165,15 @@ export class CajaComponent implements OnInit {
     this.cargarHistorial();
   }
 
+  irAPaginaHistorial(pagina: number): void {
+    this.paginaHistorial.set(pagina);
+    this.cargarHistorial();
+  }
+
   private cargarHistorial(): void {
     if (!this.auth.esAdmin()) return;
-    this.cajaService.historial().subscribe({
-      next: h => this.historial.set(h),
+    this.cajaService.historial(this.paginaHistorial()).subscribe({
+      next: h => { this.historial.set(h.contenido); this.totalPaginasHistorial.set(Math.max(1, h.totalPaginas)); },
       error: err => this.error.set(mensajeDeError(err)),
     });
   }
