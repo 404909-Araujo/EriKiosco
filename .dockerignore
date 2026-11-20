@@ -1,0 +1,12 @@
+# Lo que no entra en la imagen
+.git
+.idea
+.claude
+target
+instalacion
+frontend/node_modules
+frontend/dist
+frontend/.angular
+backup.ps1
+# configuración local: tiene la contraseña de la base y la clave JWT
+**/application-local.properties

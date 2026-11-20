@@ -1,0 +1,35 @@
+# Para probar en la compu la versión de la nube (app + PostgreSQL), o levantarlo en cualquier máquina con Docker:
+#   docker compose up --build        → http://localhost:8080  (usuario: admin, contraseña: ver ADMIN_CONTRASENA)
+# Las claves de acá son SOLO para pruebas locales. En la nube se configuran en el proveedor.
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: erikiosco
+      POSTGRES_USER: erikiosco
+      POSTGRES_PASSWORD: solo-para-pruebas
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erikiosco -d erikiosco"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://base:5432/erikiosco
+      DB_USER: erikiosco
+      DB_PASSWORD: solo-para-pruebas
+      # clave de prueba (Base64 de 32+ bytes); en la nube generá una propia
+      JWT_SECRET: cHJ1ZWJhLWxvY2FsLWRlLWVyaWtpb3Njby1uby11c2FyLWVuLWxhLW51YmU=
+      ADMIN_NOMBRE: admin
+      ADMIN_CONTRASENA: admin-prueba-123
+    depends_on:
+      base:
+        condition: service_healthy
+
+volumes:
+  datos:
