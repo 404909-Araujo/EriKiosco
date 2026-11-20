@@ -53,7 +53,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/usuarios/login").permitAll()
                         .requestMatchers("/", "/error", "/estado", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // la aplicación web (Angular) cuando la sirve el mismo backend
-                        .requestMatchers(HttpMethod.GET, "/index.html", "/*.js", "/*.css", "/*.ico", "/media/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/index.html", "/*.js", "/*.css", "/*.ico", "/media/**",
+                                "/icons/**", "/manifest.webmanifest", "/ngsw.json").permitAll()
                         .requestMatchers("/usuarios/me", "/usuarios/me/**").authenticated()
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/ventas/*/anular", "/compras/*/anular").hasRole("ADMIN")
