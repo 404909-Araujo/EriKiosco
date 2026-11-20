@@ -70,6 +70,8 @@ Reglas que aplica el servidor:
   Entran en el efectivo esperado: monto inicial + ventas en efectivo + ingresos − egresos. No se puede sacar más
   efectivo del que hay. Una compra marcada "pagada con la caja" genera su egreso; si se anula la compra con la caja
   todavía abierta, la plata vuelve. Solo el ADMIN anula movimientos, y solo con la caja abierta.
+- **Auditoría.** Queda registrado quién y cuándo anuló ventas, compras o movimientos de caja, corrigió un arqueo,
+  cambió precios (uno o en bloque), importó productos o modificó usuarios. Se consulta en *Auditoría* (solo ADMIN).
 - **Anular.** Las ventas y compras no se editan ni se borran: se anulan y el stock se revierte.
   Una compra no se puede anular si eso dejaría algún stock en negativo (porque esa mercadería ya se vendió).
 - **Caja.** Solo puede haber una abierta. Al cerrar se compara el efectivo esperado
@@ -103,6 +105,7 @@ Todos los errores tienen el mismo formato:
 | Compras | `POST /compras` · `GET /compras?fecha=AAAA-MM-DD` · `GET /compras/{id}` · `PATCH /compras/{id}/anular` |
 | Caja | `POST /caja/abrir` · `GET /caja/actual` · `POST /caja/cerrar` · `GET /caja` · `GET /caja/{id}` · `PUT /caja/{id}/arqueo` |
 | Movimientos de caja | `POST /caja/movimientos` · `PATCH /caja/movimientos/{id}/anular` |
+| Auditoría | `GET /auditoria?desde=&hasta=` |
 | Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |
 
 El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.

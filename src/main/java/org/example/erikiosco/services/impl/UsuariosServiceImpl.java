@@ -16,6 +16,7 @@ import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.security.TokenService;
 import org.example.erikiosco.services.UsuariosService;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class UsuariosServiceImpl implements UsuariosService {
     private final UsuariosMapper usuariosMapper;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -60,7 +62,9 @@ public class UsuariosServiceImpl implements UsuariosService {
         user.setActivo(true);
         user.setContrasena(passwordEncoder.encode(usuarioDto.getContrasena()));
 
-        return usuariosMapper.toDTO(usuariosRepository.save(user));
+        usuariosRepository.save(user);
+        auditoria.registrar("CREAR_USUARIO", "Usuario", user.getId(), user.getNombre() + " (" + user.getRol() + ")");
+        return usuariosMapper.toDTO(user);
     }
 
     @Override
@@ -74,6 +78,10 @@ public class UsuariosServiceImpl implements UsuariosService {
         if (usuarioDto.getRol() != Rol.ADMIN) {
             verificarQueNoEsElUltimoAdmin(user);
         }
+        if (user.getRol() != usuarioDto.getRol() || !user.getNombre().equals(nombre)) {
+            auditoria.registrar("MODIFICAR_USUARIO", "Usuario", user.getId(),
+                    user.getNombre() + " (" + user.getRol() + ") -> " + nombre + " (" + usuarioDto.getRol() + ")");
+        }
         user.setNombre(nombre);
         user.setRol(usuarioDto.getRol());
 
@@ -86,12 +94,15 @@ public class UsuariosServiceImpl implements UsuariosService {
         UsuariosEntity user = buscarUsuario(id);
         verificarQueNoEsElUltimoAdmin(user);
         user.setActivo(false);
+        auditoria.registrar("DESACTIVAR_USUARIO", "Usuario", user.getId(), user.getNombre());
     }
 
     @Override
     @Transactional
     public void activarUsuario(Long id) {
-        buscarUsuario(id).setActivo(true);
+        UsuariosEntity user = buscarUsuario(id);
+        user.setActivo(true);
+        auditoria.registrar("ACTIVAR_USUARIO", "Usuario", user.getId(), user.getNombre());
     }
 
     @Override
@@ -130,7 +141,9 @@ public class UsuariosServiceImpl implements UsuariosService {
     @Override
     @Transactional
     public void resetearContrasena(Long id, CambioContrasenaDto dto) {
-        buscarUsuario(id).setContrasena(passwordEncoder.encode(dto.getContrasenaNueva()));
+        UsuariosEntity user = buscarUsuario(id);
+        user.setContrasena(passwordEncoder.encode(dto.getContrasenaNueva()));
+        auditoria.registrar("RESETEAR_CONTRASENA", "Usuario", user.getId(), "Se cambió la contraseña de " + user.getNombre());
     }
 
     /** Siempre tiene que quedar al menos un ADMIN activo, si no nadie podría administrar el sistema. */

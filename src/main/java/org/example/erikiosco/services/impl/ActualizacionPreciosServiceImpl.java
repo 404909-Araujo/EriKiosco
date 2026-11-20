@@ -11,6 +11,7 @@ import org.example.erikiosco.exception.NotFoundException;
 import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.services.ActualizacionPreciosService;
 import org.example.erikiosco.util.Montos;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +31,7 @@ public class ActualizacionPreciosServiceImpl implements ActualizacionPreciosServ
     private static final BigDecimal CIEN = new BigDecimal("100");
 
     private final ProductosRepository productosRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -72,6 +74,11 @@ public class ActualizacionPreciosServiceImpl implements ActualizacionPreciosServ
             p.setPrecio(calcular(anterior, pedido.getPorcentaje(), pedido.getRedondeo()));
             resultado.add(renglon(p, anterior, p.getPrecio()));
         }
+        auditoria.registrar("ACTUALIZAR_PRECIOS", "Producto", null,
+                pedido.getPorcentaje().stripTrailingZeros().toPlainString() + " % (redondeo " + pedido.getRedondeo() + ") a "
+                        + resultado.size() + " productos: " + resultado.stream()
+                        .map(r -> r.nombre() + " " + Montos.formatear(r.precioActual()) + " -> " + Montos.formatear(r.precioNuevo()))
+                        .collect(Collectors.joining("; ")));
         return resultado;
     }
 

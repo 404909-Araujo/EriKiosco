@@ -18,6 +18,7 @@ import org.example.erikiosco.repository.ProveedoresRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.services.CajaService;
 import org.example.erikiosco.services.ComprasService;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class ComprasServiceImpl implements ComprasService {
     private final ProductosRepository productosRepository;
     private final ComprasMapper comprasMappers;
     private final CajaService cajaService;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -129,6 +131,8 @@ public class ComprasServiceImpl implements ComprasService {
             producto.setStockActual(nuevoStock);
         }
         compra.setActivo(false);
+        auditoria.registrar("ANULAR_COMPRA", "Compra", compra.getId(),
+                "Compra de " + org.example.erikiosco.util.Montos.formatear(compra.getTotal()) + " a " + compra.getProveedor().getNombre() + " del " + compra.getFecha().toLocalDate());
 
         // si se pagó con la caja y esa caja sigue abierta, la plata vuelve a la caja;
         // si ya cerró, el egreso queda porque ese día la plata salió

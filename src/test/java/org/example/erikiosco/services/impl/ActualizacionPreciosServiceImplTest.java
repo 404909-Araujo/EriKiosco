@@ -1,5 +1,6 @@
 package org.example.erikiosco.services.impl;
 
+import org.example.erikiosco.services.AuditoriaService;
 import org.example.erikiosco.DTO.AplicarPreciosDto;
 import org.example.erikiosco.DTO.PrecioNuevoDto;
 import org.example.erikiosco.DTO.Redondeo;
@@ -28,6 +29,9 @@ class ActualizacionPreciosServiceImplTest {
 
     @Mock
     ProductosRepository productosRepository;
+
+    @Mock
+    AuditoriaService auditoria;
 
     @InjectMocks
     ActualizacionPreciosServiceImpl service;

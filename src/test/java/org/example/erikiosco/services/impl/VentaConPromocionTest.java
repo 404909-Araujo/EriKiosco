@@ -1,5 +1,6 @@
 package org.example.erikiosco.services.impl;
 
+import org.example.erikiosco.services.AuditoriaService;
 import org.example.erikiosco.DTO.DetalleDto;
 import org.example.erikiosco.DTO.VentaRequestDto;
 import org.example.erikiosco.DTO.VentasDto;
@@ -45,7 +46,7 @@ class VentaConPromocionTest {
         PromocionesRepository promocionesRepository = mock(PromocionesRepository.class);
         CajaRepository cajaRepository = mock(CajaRepository.class);
         service = new VentasServiceImpl(ventasRepository, usuariosRepository, productosRepository,
-                promocionesRepository, cajaRepository, new VentasMapper());
+                promocionesRepository, cajaRepository, new VentasMapper(), mock(AuditoriaService.class));
 
         UsuariosEntity cajero = new UsuariosEntity();
         cajero.setId(1L);

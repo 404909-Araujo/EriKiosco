@@ -22,6 +22,7 @@ import org.example.erikiosco.repository.VentasRepository;
 import org.example.erikiosco.services.CajaService;
 import org.example.erikiosco.util.Montos;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ public class CajaServiceImpl implements CajaService {
     private final VentasRepository ventasRepository;
     private final MovimientosCajaRepository movimientosRepository;
     private final ComprasRepository comprasRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional
@@ -92,6 +94,10 @@ public class CajaServiceImpl implements CajaService {
         // el esperado se recalcula por si se anuló alguna venta de esa caja después del cierre
         BigDecimal esperado = efectivoEsperado(caja);
         BigDecimal contado = dto.getEfectivoContado().setScale(2, RoundingMode.HALF_UP);
+        auditoria.registrar("CORREGIR_ARQUEO", "Caja", caja.getId(),
+                "Contado: " + (caja.getEfectivoContado() == null ? "-" : Montos.formatear(caja.getEfectivoContado()))
+                        + " -> " + Montos.formatear(contado)
+                        + ". Observaciones: \"" + texto(caja.getObservaciones()) + "\" -> \"" + texto(dto.getObservaciones()) + "\"");
 
         caja.setEfectivoEsperado(esperado);
         caja.setEfectivoContado(contado);
@@ -135,6 +141,8 @@ public class CajaServiceImpl implements CajaService {
             throw new BusinessException("No se puede anular: el efectivo de la caja quedaría en negativo");
         }
         m.setActivo(false);
+        auditoria.registrar("ANULAR_MOVIMIENTO", "MovimientoCaja", m.getId(),
+                (m.getTipo() == TipoMovimiento.EGRESO ? "Egreso" : "Ingreso") + " de " + Montos.formatear(m.getMonto()) + ": " + m.getMotivo());
         return toDTO(m);
     }
 
@@ -228,6 +236,10 @@ public class CajaServiceImpl implements CajaService {
                 .filter(m -> m.getActivo() && m.getTipo() == tipo)
                 .map(MovimientoCajaEntity::getMonto)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static String texto(String s) {
+        return s == null ? "" : s;
     }
 
     private CajaEntity buscarAbierta() {

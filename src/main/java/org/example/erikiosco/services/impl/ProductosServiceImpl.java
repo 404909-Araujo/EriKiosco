@@ -10,6 +10,7 @@ import org.example.erikiosco.mappers.ProductosMapper;
 import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.repository.ProveedoresRepository;
 import org.example.erikiosco.services.ProductosService;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,7 @@ public class ProductosServiceImpl implements ProductosService {
     private final ProductosRepository productosRepository;
     private final ProveedoresRepository proveedoresRepository;
     private final ProductosMapper productosMapper;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional
@@ -38,7 +40,12 @@ public class ProductosServiceImpl implements ProductosService {
     @Transactional
     public ProductosDto update(Long id, ProductosDto productoDto) {
         ProductoEntity p = buscarProducto(id);
+        java.math.BigDecimal precioAnterior = p.getPrecio();
         copiarDatos(productoDto, p);
+        if (precioAnterior.compareTo(p.getPrecio()) != 0) {
+            auditoria.registrar("CAMBIAR_PRECIO", "Producto", p.getId(),
+                    p.getNombre() + ": " + org.example.erikiosco.util.Montos.formatear(precioAnterior) + " -> " + org.example.erikiosco.util.Montos.formatear(p.getPrecio()));
+        }
         return productosMapper.toDTO(p);
     }
 

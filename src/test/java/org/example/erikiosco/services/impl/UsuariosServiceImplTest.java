@@ -1,5 +1,6 @@
 package org.example.erikiosco.services.impl;
 
+import org.example.erikiosco.services.AuditoriaService;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.entity.Rol;
 import org.example.erikiosco.entity.UsuariosEntity;
@@ -31,7 +32,7 @@ class UsuariosServiceImplTest {
         repo = mock(UsuariosRepository.class);
         TokenService tokens = mock(TokenService.class);
         when(tokens.generar(any())).thenReturn(new TokenService.Token("token-de-prueba", Instant.now()));
-        service = new UsuariosServiceImpl(repo, new UsuariosMapper(), encoder, tokens);
+        service = new UsuariosServiceImpl(repo, new UsuariosMapper(), encoder, tokens, mock(AuditoriaService.class));
 
         usuario = new UsuariosEntity();
         usuario.setId(1L);

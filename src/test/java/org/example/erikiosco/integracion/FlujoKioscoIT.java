@@ -564,6 +564,25 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.idProveedor").value(proveedorId));
     }
 
+    // ---------- auditoría ----------
+
+    @Test
+    @Order(110)
+    void quedaRegistroDeLasAccionesSensibles() throws Exception {
+        mvc.perform(con(tokenCajero, get("/auditoria"))).andExpect(status().isForbidden());
+
+        String registro = mvc.perform(con(tokenAdmin, get("/auditoria")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<String> acciones = JsonPath.read(registro, "$[*].accion");
+        org.assertj.core.api.Assertions.assertThat(acciones).contains(
+                "CREAR_USUARIO", "ANULAR_VENTA", "ANULAR_COMPRA", "CORREGIR_ARQUEO",
+                "ACTUALIZAR_PRECIOS", "ANULAR_MOVIMIENTO", "IMPORTAR_PRODUCTOS");
+        // queda quién lo hizo
+        List<String> quienAnulo = JsonPath.read(registro, "$[?(@.accion == \"ANULAR_VENTA\")].usuarioNombre");
+        org.assertj.core.api.Assertions.assertThat(quienAnulo).contains(PruebaIntegracion.ADMIN);
+    }
+
     // ---------- helpers ----------
 
     private static String ventaDePromo(int cantidad) {

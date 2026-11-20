@@ -12,6 +12,7 @@ import org.example.erikiosco.repository.ProductosRepository;
 import org.example.erikiosco.repository.ProveedoresRepository;
 import org.example.erikiosco.services.ImportacionProductosService;
 import org.example.erikiosco.util.NumeroDePlanilla;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class ImportacionProductosServiceImpl implements ImportacionProductosServ
 
     private final ProductosRepository productosRepository;
     private final ProveedoresRepository proveedoresRepository;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -57,7 +59,10 @@ public class ImportacionProductosServiceImpl implements ImportacionProductosServ
             plan.productoId = p.getId();
         }
         productosRepository.flush();
-        return resultado(planes, true);
+        ResultadoImportacionDto r = resultado(planes, true);
+        auditoria.registrar("IMPORTAR_PRODUCTOS", "Producto", null,
+                r.altas() + " productos nuevos y " + r.actualizaciones() + " actualizados desde una planilla");
+        return r;
     }
 
     private List<Plan> analizar(ImportacionProductosDto pedido) {

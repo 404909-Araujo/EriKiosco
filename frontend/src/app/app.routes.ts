@@ -17,6 +17,8 @@ export const routes: Routes = [
   { path: 'usuarios', canActivate: [adminGuard], loadComponent: () => import('./pages/usuarios/usuarios.component').then(m => m.UsuariosComponent) },
   { path: 'reportes', canActivate: [adminGuard], loadComponent: () => import('./pages/reportes/reportes.component').then(m => m.ReportesComponent) },
 
+  { path: 'auditoria', canActivate: [adminGuard], loadComponent: () => import('./pages/auditoria/auditoria.component').then(m => m.AuditoriaComponent) },
+
   { path: '', pathMatch: 'full', redirectTo: 'venta' },
   { path: '**', redirectTo: 'venta' },
 ];

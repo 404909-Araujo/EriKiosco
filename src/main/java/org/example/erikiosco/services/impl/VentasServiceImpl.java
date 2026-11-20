@@ -19,6 +19,7 @@ import org.example.erikiosco.repository.PromocionesRepository;
 import org.example.erikiosco.repository.UsuariosRepository;
 import org.example.erikiosco.repository.VentasRepository;
 import org.example.erikiosco.services.VentasService;
+import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ public class VentasServiceImpl implements VentasService {
     private final PromocionesRepository promocionesRepository;
     private final CajaRepository cajaRepository;
     private final VentasMapper ventasMapper;
+    private final AuditoriaService auditoria;
 
     @Override
     @Transactional(readOnly = true)
@@ -129,6 +131,8 @@ public class VentasServiceImpl implements VentasService {
             producto.setStockActual(producto.getStockActual().add(detalle.getCantidad()));
         }
         venta.setActivo(false);
+        auditoria.registrar("ANULAR_VENTA", "Venta", venta.getId(),
+                "Venta de " + org.example.erikiosco.util.Montos.formatear(venta.getTotal()) + " (" + venta.getMetodoPago() + ") del " + venta.getFecha().toLocalDate());
 
         return ventasMapper.toDTO(venta);
     }

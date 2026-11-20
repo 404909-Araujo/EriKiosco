@@ -1,5 +1,6 @@
 package org.example.erikiosco.services.impl;
 
+import org.example.erikiosco.services.AuditoriaService;
 import org.example.erikiosco.DTO.AperturaCajaDto;
 import org.example.erikiosco.DTO.CajaDto;
 import org.example.erikiosco.DTO.CierreCajaDto;
@@ -43,7 +44,7 @@ class CajaServiceImplTest {
         UsuariosRepository usuariosRepository = mock(UsuariosRepository.class);
         movimientosRepository = mock(MovimientosCajaRepository.class);
         service = new CajaServiceImpl(cajaRepository, usuariosRepository, ventasRepository, movimientosRepository,
-                mock(ComprasRepository.class));
+                mock(ComprasRepository.class), mock(AuditoriaService.class));
 
         UsuariosEntity cajera = new UsuariosEntity();
         cajera.setId(2L);
