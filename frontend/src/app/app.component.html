@@ -1,53 +1,70 @@
 @if (auth.logueado()) {
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand fw-bold" routerLink="/venta" (click)="cerrarMenu()">
-        <i class="bi bi-shop me-1"></i> EriKiosco
+  <div class="app" [class.app--plegada]="plegado()" [class.app--menu-abierto]="menuAbierto()">
+    <button type="button" class="lateral__fondo" aria-label="Cerrar menú" (click)="cerrarMenu()"></button>
+
+    <aside class="lateral">
+      <a class="lateral__marca" [routerLink]="rutaInicial()" (click)="cerrarMenu()">
+        <span class="marca-logo" aria-hidden="true">EK</span>
+        <span class="lateral__texto">EriKiosco</span>
       </a>
-      <button class="navbar-toggler" type="button" (click)="menuAbierto.set(!menuAbierto())" aria-label="Menú">
-        <span class="navbar-toggler-icon"></span>
-      </button>
 
-      <div class="collapse navbar-collapse" [class.show]="menuAbierto()">
-        <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link" routerLink="/venta" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-cart3"></i> Vender</a></li>
-          <li class="nav-item"><a class="nav-link" routerLink="/caja" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-safe"></i> Caja</a></li>
-          <li class="nav-item"><a class="nav-link" routerLink="/ventas" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-receipt"></i> Ventas</a></li>
-          <li class="nav-item"><a class="nav-link" routerLink="/compras" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-truck"></i> Compras</a></li>
-          @if (auth.esAdmin()) {
-            <li class="nav-item"><a class="nav-link" routerLink="/productos" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-box-seam"></i> Productos</a></li>
-            <li class="nav-item"><a class="nav-link" routerLink="/proveedores" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-building"></i> Proveedores</a></li>
-            <li class="nav-item"><a class="nav-link" routerLink="/usuarios" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-people"></i> Usuarios</a></li>
-            <li class="nav-item"><a class="nav-link" routerLink="/reportes" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-graph-up"></i> Reportes</a></li>
-            <li class="nav-item"><a class="nav-link" routerLink="/auditoria" routerLinkActive="active" (click)="cerrarMenu()"><i class="bi bi-journal-text"></i> Auditoría</a></li>
-          }
-        </ul>
-        <ul class="navbar-nav">
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/mi-cuenta" routerLinkActive="active" (click)="cerrarMenu()">
-              <i class="bi bi-person-circle"></i> {{ auth.usuario()?.nombre }}
-              <span class="badge text-bg-secondary ms-1">{{ auth.usuario()?.rol }}</span>
+      <nav class="lateral__menu" aria-label="Menú principal">
+        @for (g of grupos(); track g.titulo) {
+          <div class="lateral__grupo">{{ g.titulo }}</div>
+          @for (o of g.opciones; track o.ruta) {
+            <a class="lateral__link" [routerLink]="o.ruta" routerLinkActive="active" [title]="o.nombre" (click)="cerrarMenu()">
+              <i class="bi" [class]="o.icono" aria-hidden="true"></i>
+              <span class="lateral__texto">{{ o.nombre }}</span>
             </a>
-          </li>
-          <li class="nav-item">
-            <button class="btn btn-link nav-link" (click)="auth.logout()"><i class="bi bi-box-arrow-right"></i> Salir</button>
-          </li>
-        </ul>
+          }
+        }
+      </nav>
+
+      <div class="lateral__pie">
+        <a class="lateral__link" routerLink="/mi-cuenta" routerLinkActive="active" title="Mi cuenta" (click)="cerrarMenu()">
+          <i class="bi bi-person-circle" aria-hidden="true"></i>
+          <span class="lateral__texto text-truncate">{{ auth.usuario()?.nombre }}</span>
+          <span class="lateral__rol">{{ auth.usuario()?.rol }}</span>
+        </a>
+        <button type="button" class="lateral__link" title="Salir" (click)="auth.logout()">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          <span class="lateral__texto">Salir</span>
+        </button>
+        <button type="button" class="lateral__link lateral__plegar" (click)="alternarPlegado()"
+                [title]="plegado() ? 'Mostrar el menú' : 'Achicar el menú'" [attr.aria-label]="plegado() ? 'Mostrar el menú' : 'Achicar el menú'">
+          <i class="bi" [class.bi-chevron-double-left]="!plegado()" [class.bi-chevron-double-right]="plegado()" aria-hidden="true"></i>
+          <span class="lateral__texto">Achicar menú</span>
+        </button>
       </div>
+    </aside>
+
+    <div class="contenido">
+      <header class="barra-movil">
+        <button type="button" class="barra-movil__boton" aria-label="Abrir menú" (click)="menuAbierto.set(true)">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <a class="barra-movil__marca" [routerLink]="rutaInicial()">
+          <span class="marca-logo" aria-hidden="true">EK</span> EriKiosco
+        </a>
+      </header>
+
+      @if (actualizaciones.hayVersionNueva()) {
+        <div class="alert alert-info rounded-0 border-0 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+          <span><i class="bi bi-stars"></i> Hay una versión nueva de EriKiosco.</span>
+          <button class="btn btn-sm btn-primary" (click)="actualizaciones.actualizar()">Actualizar ahora</button>
+        </div>
+      }
+
+      <main class="contenido__pagina">
+        <router-outlet />
+      </main>
     </div>
-  </nav>
-}
-
-@if (actualizaciones.hayVersionNueva()) {
-  <div class="alert alert-info rounded-0 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-    <span><i class="bi bi-stars"></i> Hay una versión nueva de EriKiosco.</span>
-    <button class="btn btn-sm btn-primary" (click)="actualizaciones.actualizar()">Actualizar ahora</button>
   </div>
+} @else {
+  <main>
+    <router-outlet />
+  </main>
 }
-
-<main [class.container-fluid]="auth.logueado()" [class.py-3]="auth.logueado()">
-  <router-outlet />
-</main>
 
 <!-- solo se ve al imprimir un ticket (ver TicketService) -->
 <div class="zona-ticket">

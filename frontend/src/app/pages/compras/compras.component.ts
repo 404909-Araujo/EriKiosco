@@ -9,6 +9,7 @@ import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
 import { hoy } from '../../core/fechas';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 interface RenglonCompra {
   productoId: number | null;
@@ -18,7 +19,7 @@ interface RenglonCompra {
 
 @Component({
   selector: 'app-compras',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
+  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
   templateUrl: './compras.component.html',
 })
 export class ComprasComponent implements OnInit {

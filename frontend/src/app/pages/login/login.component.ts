@@ -21,7 +21,7 @@ export class LoginComponent {
   error = signal('');
 
   constructor() {
-    if (this.auth.logueado()) this.router.navigate(['/venta']);
+    if (this.auth.logueado()) this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']);
   }
 
   ingresar(): void {
@@ -33,7 +33,7 @@ export class LoginComponent {
     this.error.set('');
     const { nombre, contrasena } = this.form.getRawValue();
     this.auth.login(nombre, contrasena).subscribe({
-      next: () => this.router.navigate(['/venta']),
+      next: () => this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']),
       error: err => {
         this.error.set(mensajeDeError(err));
         this.cargando.set(false);

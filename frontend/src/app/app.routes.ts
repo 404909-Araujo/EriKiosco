@@ -12,6 +12,7 @@ export const routes: Routes = [
   { path: 'mi-cuenta', canActivate: [authGuard], loadComponent: () => import('./pages/mi-cuenta/mi-cuenta.component').then(m => m.MiCuentaComponent) },
 
   // solo ADMIN
+  { path: 'inicio', canActivate: [adminGuard], loadComponent: () => import('./pages/inicio/inicio.component').then(m => m.InicioComponent) },
   { path: 'productos', canActivate: [adminGuard], loadComponent: () => import('./pages/productos/productos.component').then(m => m.ProductosComponent) },
   { path: 'proveedores', canActivate: [adminGuard], loadComponent: () => import('./pages/proveedores/proveedores.component').then(m => m.ProveedoresComponent) },
   { path: 'usuarios', canActivate: [adminGuard], loadComponent: () => import('./pages/usuarios/usuarios.component').then(m => m.UsuariosComponent) },

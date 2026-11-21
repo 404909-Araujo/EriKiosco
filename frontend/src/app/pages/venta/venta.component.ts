@@ -8,6 +8,7 @@ import { PromocionesService } from '../../core/services/promociones.service';
 import { NuevaVenta, VentasService } from '../../core/services/ventas.service';
 import { CajaService } from '../../core/services/caja.service';
 import { TicketService } from '../../core/ticket.service';
+import { AuthService } from '../../core/auth.service';
 import { mensajeDeError } from '../../core/errores';
 
 /** Un renglón del carrito: un producto suelto o una promoción (combo). */
@@ -26,9 +27,11 @@ export class VentaComponent implements OnInit {
   private ventasService = inject(VentasService);
   private cajaService = inject(CajaService);
   tickets = inject(TicketService);
+  auth = inject(AuthService);
   private injector = inject(Injector);
 
   private buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+  private seccionVenta = viewChild<ElementRef<HTMLElement>>('venta');
 
   readonly metodos = METODOS_PAGO;
   readonly nombreMetodo = nombreMetodo;
@@ -37,6 +40,8 @@ export class VentaComponent implements OnInit {
   productos = signal<Producto[]>([]);
   promociones = signal<Promocion[]>([]);
   busqueda = signal('');
+  /** Categoría elegida en los filtros (null = todas). */
+  categoria = signal<string | null>(null);
   carrito = signal<Renglon[]>([]);
   metodo = signal<MetodoPago>('EFECTIVO');
   pagaCon = signal<number | null>(null);
@@ -47,13 +52,30 @@ export class VentaComponent implements OnInit {
   /** Productos que coinciden con lo escrito (por nombre, categoría o código). */
   filtrados = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
-    if (!texto) return this.productos().slice(0, 30);
+    if (!texto) {
+      const cat = this.categoria();
+      return this.productos().filter(p => cat === null || p.categoria === cat).slice(0, 60);
+    }
+    // al buscar o escanear se mira todo el catálogo, sin importar la categoría elegida
     return this.productos()
       .filter(p => p.nombre.toLowerCase().includes(texto)
         || p.categoria.toLowerCase().includes(texto)
         || (p.codigoBarras ?? '').includes(texto))
-      .slice(0, 30);
+      .slice(0, 60);
   });
+
+  categorias = computed(() =>
+    [...new Set(this.productos().map(p => p.categoria))].sort((a, b) => a.localeCompare(b, 'es')));
+
+  /** Cuántas unidades de cada producto suelto hay en la venta (para marcarlo en la grilla). */
+  cantidadesEnCarrito = computed(() => {
+    const m = new Map<number, number>();
+    for (const r of this.carrito()) if (r.tipo === 'producto') m.set(r.producto.id, r.cantidad);
+    return m;
+  });
+
+  /** Billetes con los que probablemente paguen: los primeros que alcanzan para el total. */
+  billetes = computed(() => [500, 1000, 2000, 5000, 10000, 20000].filter(b => b > this.total()).slice(0, 3));
 
   /** Promociones vigentes que coinciden con lo escrito (por su nombre o el de sus productos). */
   promosFiltradas = computed(() => {
@@ -215,6 +237,11 @@ export class VentaComponent implements OnInit {
         this.limpiarBuscador();
         break;
     }
+  }
+
+  /** En el celular la venta queda abajo de los productos. */
+  irALaVenta(): void {
+    this.seccionVenta()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   vaciar(): void {

@@ -5,6 +5,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { mensajeDeError } from '../../core/errores';
 import { hoy } from '../../core/fechas';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 interface RegistroAuditoria {
   id: number;
@@ -34,7 +35,7 @@ const ACCIONES: Record<string, { nombre: string; color: string }> = {
 /** Quién anuló, corrigió o cambió qué, y cuándo (solo ADMIN). */
 @Component({
   selector: 'app-auditoria',
-  imports: [FormsModule, DatePipe],
+  imports: [TablaTarjetasDirective, FormsModule, DatePipe],
   template: `
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <h1 class="h3 mb-0"><i class="bi bi-journal-text"></i> Auditoría</h1>
@@ -57,7 +58,7 @@ const ACCIONES: Record<string, { nombre: string; color: string }> = {
       <div class="card-body">
         <p class="text-muted small">Anulaciones, correcciones de arqueo, cambios de precio y de usuarios. Se muestran hasta 500 registros.</p>
         <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle mb-0">
+          <table appTablaTarjetas class="table table-sm table-hover align-middle mb-0">
             <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
             <tbody>
               @for (r of visibles(); track r.id) {

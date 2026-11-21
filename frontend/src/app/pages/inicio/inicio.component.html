@@ -1,0 +1,132 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ saludo() }}, {{ auth.usuario()?.nombre }}</h1>
+    <span class="text-muted">{{ fechaHoy | date:"EEEE d 'de' MMMM" }}</span>
+  </div>
+  <a routerLink="/venta" class="btn btn-primary btn-lg"><i class="bi bi-cart3" aria-hidden="true"></i> Vender</a>
+</div>
+
+@if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+
+@if (cargando()) {
+  <div class="text-center py-5"><span class="spinner-border text-primary"></span></div>
+} @else if (!error()) {
+  @if (siguientePaso()) {
+    <section class="card mb-3 primeros-pasos">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-baseline gap-2">
+          <h2 class="h5 mb-1">Primeros pasos</h2>
+          <span class="text-muted small">{{ pasosHechos() }} de {{ pasos().length }}</span>
+        </div>
+        <div class="progress mb-3" style="height: 6px;" role="progressbar" aria-label="Primeros pasos"
+             [attr.aria-valuenow]="pasosHechos()" aria-valuemin="0" [attr.aria-valuemax]="pasos().length">
+          <div class="progress-bar" [style.width.%]="pasosHechos() / pasos().length * 100"></div>
+        </div>
+        <ol class="pasos">
+          @for (p of pasos(); track p.ruta; let i = $index) {
+            <li class="paso" [class.paso--hecho]="p.hecho" [class.paso--actual]="p === siguientePaso()">
+              <span class="paso__numero">
+                @if (p.hecho) { <i class="bi bi-check-lg" aria-label="Hecho"></i> } @else { {{ i + 1 }} }
+              </span>
+              <span class="paso__texto"><strong>{{ p.titulo }}</strong><small class="text-muted">{{ p.texto }}</small></span>
+              @if (p === siguientePaso()) { <a [routerLink]="p.ruta" class="btn btn-sm btn-primary">{{ p.boton }}</a> }
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+  }
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+      <div class="card h-100 kpi">
+        <div class="kpi__titulo"><i class="bi bi-cash-stack" aria-hidden="true"></i> Vendido hoy</div>
+        <div class="kpi__valor">{{ hoyR()?.total ?? 0 | currency:'ARS':'symbol':'1.0-0' }}</div>
+        <div class="kpi__nota">Ayer vendiste {{ ayerR()?.total ?? 0 | currency:'ARS':'symbol':'1.0-0' }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card h-100 kpi">
+        <div class="kpi__titulo"><i class="bi bi-piggy-bank" aria-hidden="true"></i> Ganancia hoy</div>
+        <div class="kpi__valor text-success">{{ hoyR()?.ganancia ?? 0 | currency:'ARS':'symbol':'1.0-0' }}</div>
+        @if ((hoyR()?.ventasSinCosto ?? 0) > 0) {
+          <div class="kpi__nota text-warning"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Hay productos sin costo</div>
+        } @else { <div class="kpi__nota">Ayer ganaste {{ ayerR()?.ganancia ?? 0 | currency:'ARS':'symbol':'1.0-0' }}</div> }
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card h-100 kpi">
+        <div class="kpi__titulo"><i class="bi bi-receipt" aria-hidden="true"></i> Ventas hoy</div>
+        <div class="kpi__valor">{{ hoyR()?.cantidadVentas ?? 0 }}</div>
+        <div class="kpi__nota">Promedio {{ hoyR()?.ticketPromedio ?? 0 | currency:'ARS':'symbol':'1.0-0' }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <a routerLink="/caja" class="card h-100 kpi kpi--link">
+        <div class="kpi__titulo"><i class="bi bi-safe" aria-hidden="true"></i> Caja</div>
+        @if (caja(); as c) {
+          <div class="kpi__valor">{{ c.efectivoEsperado | currency:'ARS':'symbol':'1.0-0' }}</div>
+          <div class="kpi__nota text-success"><i class="bi bi-circle-fill" style="font-size: .5rem;" aria-hidden="true"></i> Abierta · efectivo esperado</div>
+        } @else {
+          <div class="kpi__valor text-muted">Cerrada</div>
+          <div class="kpi__nota">Tocá para abrirla</div>
+        }
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <section class="card h-100">
+        <div class="card-body">
+          <h2 class="h6 mb-3">Últimos 7 días</h2>
+          <div class="barras" role="img" aria-label="Ventas de los últimos 7 días">
+            @for (d of dias(); track d.fecha) {
+              <div class="barra" [title]="(d.fecha | date:'EEEE dd/MM') + ': ' + (d.total | currency)">
+                <span class="barra__valor">{{ d.total > 0 ? (d.total / 1000 | number:'1.0-1') + 'k' : '' }}</span>
+                <span class="barra__relleno" [class.barra__relleno--hoy]="d.esHoy" [style.height.%]="d.total / maxDia() * 100"></span>
+                <span class="barra__dia">{{ d.fecha | date:'EEEEE' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <section class="card h-100">
+        <div class="card-body">
+          <h2 class="h6 mb-3">Lo que más salió hoy</h2>
+          @for (p of masVendidos(); track p.productoId; let i = $index) {
+            <div class="d-flex justify-content-between gap-2 py-1">
+              <span class="text-truncate">{{ i + 1 }}. {{ p.nombre }}</span>
+              <strong class="text-nowrap">{{ p.cantidad | number:'1.0-2' }} u.</strong>
+            </div>
+          } @empty {
+            <p class="text-muted small mb-0">Todavía no hubo ventas hoy.</p>
+          }
+        </div>
+      </section>
+    </div>
+    <div class="col-md-6 col-lg-4">
+      <section class="card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 mb-0">Para reponer</h2>
+            @if (stockBajo().length) { <a routerLink="/compras" class="small">Cargar compra</a> }
+          </div>
+          @for (p of stockBajo().slice(0, 5); track p.id) {
+            <div class="d-flex justify-content-between gap-2 py-1">
+              <span class="text-truncate">{{ p.nombre }}</span>
+              <span class="badge" [class.text-bg-danger]="p.stockActual <= 0" [class.text-bg-warning]="p.stockActual > 0">
+                {{ p.stockActual <= 0 ? 'Sin stock' : 'Quedan ' + (p.stockActual | number:'1.0-2') }}
+              </span>
+            </div>
+          } @empty {
+            <p class="text-muted small mb-0"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> Todo con stock.</p>
+          }
+          @if (stockBajo().length > 5) { <div class="small text-muted mt-1">y {{ stockBajo().length - 5 }} más</div> }
+        </div>
+      </section>
+    </div>
+  </div>
+}

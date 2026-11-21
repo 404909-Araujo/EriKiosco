@@ -8,10 +8,11 @@ import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
 import { hoy } from '../../core/fechas';
 import { TicketService } from '../../core/ticket.service';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-ventas',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
+  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
   templateUrl: './ventas.component.html',
 })
 export class VentasComponent implements OnInit {

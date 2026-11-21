@@ -7,10 +7,11 @@ import { Caja, MovimientoCaja, TipoMovimiento, nombreMetodo } from '../../core/m
 import { CajaService } from '../../core/services/caja.service';
 import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-caja',
-  imports: [FormsModule, CurrencyPipe, DatePipe, ConfirmacionComponent],
+  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, ConfirmacionComponent],
   templateUrl: './caja.component.html',
 })
 export class CajaComponent implements OnInit {

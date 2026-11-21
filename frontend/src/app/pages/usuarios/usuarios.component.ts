@@ -4,10 +4,11 @@ import { AuthService } from '../../core/auth.service';
 import { Rol, Usuario } from '../../core/models';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { mensajeDeError } from '../../core/errores';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-usuarios',
-  imports: [ReactiveFormsModule],
+  imports: [TablaTarjetasDirective, ReactiveFormsModule],
   templateUrl: './usuarios.component.html',
 })
 export class UsuariosComponent implements OnInit {

@@ -1,170 +1,210 @@
-@if (caja() === null) {
-  <div class="alert alert-warning d-flex align-items-center justify-content-between">
-    <span><i class="bi bi-exclamation-triangle"></i> No hay una caja abierta: no se pueden registrar ventas.</span>
-    <a routerLink="/caja" class="btn btn-sm btn-warning">Abrir caja</a>
-  </div>
-}
+<div class="vender">
+  @if (caja() === null) {
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 mb-0">
+      <span><i class="bi bi-exclamation-triangle"></i> No hay una caja abierta: no se pueden registrar ventas.</span>
+      <a routerLink="/caja" class="btn btn-sm btn-warning">Abrir caja</a>
+    </div>
+  }
 
-<div class="row g-3">
-  <!-- buscador y productos -->
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-body">
-        <div class="input-group input-group-lg mb-3">
-          <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
-          <input #buscador class="form-control" placeholder="Escaneá o buscá un producto…" autofocus
+  <div class="vender__cuerpo">
+    <!-- buscador y productos -->
+    <section class="card vender__catalogo" aria-label="Productos">
+      <div class="vender__busqueda">
+        <div class="input-group input-group-lg">
+          <span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span>
+          <input #buscador class="form-control" placeholder="Escaneá o buscá un producto…" aria-label="Buscar producto" autofocus
                  [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" (keydown.enter)="alPresionarEnter()">
         </div>
 
-        @if (promosFiltradas().length) {
-          <div class="row g-2 mb-3">
-            @for (promo of promosFiltradas(); track promo.id) {
-              <div class="col-sm-6">
-                <button type="button" class="btn btn-outline-success w-100 h-100 text-start" [disabled]="promo.disponibles <= 0"
-                        (click)="agregarPromo(promo)">
-                  <div class="d-flex justify-content-between align-items-start gap-2">
-                    <span class="fw-semibold"><i class="bi bi-tags-fill"></i> {{ promo.nombre }}</span>
-                    <span class="fw-bold text-nowrap">{{ promo.precio | currency }}</span>
-                  </div>
-                  <div class="small">{{ contenido(promo) }}</div>
-                  <div class="small">
-                    @if (promo.disponibles <= 0) {
-                      <span class="badge text-bg-danger">Sin stock</span>
-                    } @else if (promo.ahorro > 0) {
-                      Ahorrás {{ promo.ahorro | currency }}
-                    }
-                  </div>
-                </button>
-              </div>
+        @if (categorias().length > 1 && !busqueda().trim()) {
+          <div class="chips" role="group" aria-label="Filtrar por categoría">
+            <button type="button" class="chip" [class.chip--activo]="categoria() === null" (click)="categoria.set(null)">Todo</button>
+            @for (c of categorias(); track c) {
+              <button type="button" class="chip" [class.chip--activo]="categoria() === c" (click)="categoria.set(c)">{{ c }}</button>
             }
           </div>
         }
+      </div>
 
-        <div class="list-group" style="max-height: 60vh; overflow-y: auto;">
+      <div class="vender__grilla">
+        @if (promosFiltradas().length && (categoria() === null || busqueda().trim())) {
+          <h2 class="vender__subtitulo"><i class="bi bi-tags-fill" aria-hidden="true"></i> Promociones</h2>
+          <div class="tiles tiles--promos">
+            @for (promo of promosFiltradas(); track promo.id) {
+              <button type="button" class="tile tile--promo" [disabled]="promo.disponibles <= 0" (click)="agregarPromo(promo)">
+                <span class="tile__nombre">{{ promo.nombre }}</span>
+                <span class="tile__detalle">{{ contenido(promo) }}</span>
+                <span class="tile__pie">
+                  <span class="tile__precio">{{ promo.precio | currency }}</span>
+                  @if (promo.disponibles <= 0) {
+                    <span class="badge text-bg-danger">Sin stock</span>
+                  } @else if (promo.ahorro > 0) {
+                    <span class="badge text-bg-success">Ahorrás {{ promo.ahorro | currency:'ARS':'symbol':'1.0-0' }}</span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+          <h2 class="vender__subtitulo"><i class="bi bi-grid" aria-hidden="true"></i> Productos</h2>
+        }
+
+        <div class="tiles">
           @for (p of filtrados(); track p.id) {
-            <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-                    [disabled]="p.stockActual <= 0" (click)="agregar(p)">
-              <span>
-                <strong>{{ p.nombre }}</strong>
-                <small class="text-muted ms-2">{{ p.categoria }}</small>
+            @let enCarrito = cantidadesEnCarrito().get(p.id);
+            <button type="button" class="tile" [class.tile--elegido]="enCarrito" [disabled]="p.stockActual <= 0" (click)="agregar(p)">
+              @if (enCarrito) { <span class="tile__cantidad" aria-label="En la venta">{{ enCarrito | number:'1.0-2' }}</span> }
+              <span class="tile__categoria">{{ p.categoria }}</span>
+              <span class="tile__nombre">{{ p.nombre }}</span>
+              <span class="tile__pie">
+                <span class="tile__precio">{{ p.precio | currency }}</span>
                 @if (p.stockActual <= 0) {
-                  <span class="badge text-bg-danger ms-2">Sin stock</span>
+                  <span class="badge text-bg-danger">Sin stock</span>
                 } @else if (p.stockActual <= p.stockMinimo) {
-                  <span class="badge text-bg-warning ms-2">Quedan {{ p.stockActual | number:'1.0-2' }}</span>
+                  <span class="badge text-bg-warning">Quedan {{ p.stockActual | number:'1.0-2' }}</span>
                 }
               </span>
-              <span class="fw-semibold">{{ p.precio | currency }}</span>
             </button>
           } @empty {
-            <div class="text-muted text-center py-4">No se encontraron productos</div>
+            <div class="vacio">
+              <i class="bi bi-search vacio__icono" aria-hidden="true"></i>
+              @if (productos().length) {
+                <p class="vacio__titulo">No encontramos ese producto</p>
+                <p class="text-muted mb-0">Probá con otro nombre o código.</p>
+              } @else {
+                <p class="vacio__titulo">Todavía no hay productos</p>
+                @if (auth.esAdmin()) {
+                  <a routerLink="/productos" class="btn btn-primary mt-2">Cargar productos</a>
+                } @else {
+                  <p class="text-muted mb-0">Pedile a quien administra que los cargue.</p>
+                }
+              }
+            </div>
           }
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- carrito y cobro -->
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h2 class="h5 mb-0"><i class="bi bi-cart3"></i> Venta actual</h2>
+    <!-- carrito y cobro -->
+    <section #venta class="card vender__carrito" aria-label="Venta actual">
+      <header class="vender__carrito-titulo">
+        <h2 class="h5 mb-0">Venta actual</h2>
         @if (carrito().length) {
-          <button class="btn btn-sm btn-outline-secondary" (click)="vaciar()"><i class="bi bi-x-lg"></i> Vaciar</button>
+          <button class="btn btn-sm btn-outline-secondary" (click)="vaciar()"><i class="bi bi-x-lg" aria-hidden="true"></i> Vaciar</button>
         }
-      </div>
-      <div class="card-body d-flex flex-column">
+      </header>
+
+      <div class="vender__renglones">
         @if (ultimaVenta(); as uv) {
-          <div class="alert alert-success">
-            <i class="bi bi-check-circle"></i>
-            Venta #{{ uv.venta.id }} registrada: <strong>{{ uv.venta.total | currency }}</strong>
-            ({{ nombreMetodo(uv.venta.metodoPago) }})
+          <div class="alert alert-success py-2 mb-2">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Venta #{{ uv.venta.id }}: <strong>{{ uv.venta.total | currency }}</strong>
+                <small>({{ nombreMetodo(uv.venta.metodoPago) }})</small></span>
+              <button type="button" class="btn btn-sm btn-outline-success text-nowrap" (click)="tickets.imprimir(uv.venta, uv.pagaCon, uv.vuelto)">
+                <i class="bi bi-printer" aria-hidden="true"></i> Ticket
+              </button>
+            </div>
             @if (uv.vuelto !== null && uv.vuelto > 0) {
-              <div class="fs-5 mt-1">Vuelto: <strong>{{ uv.vuelto | currency }}</strong></div>
+              <div class="fs-4 fw-bold">Vuelto: {{ uv.vuelto | currency }}</div>
             }
-            <button type="button" class="btn btn-sm btn-outline-success mt-2 d-block" (click)="tickets.imprimir(uv.venta, uv.pagaCon, uv.vuelto)">
-              <i class="bi bi-printer"></i> Imprimir ticket
-            </button>
           </div>
         }
 
-        <div class="flex-grow-1">
-          @for (r of carrito(); track clave(r)) {
-            <div class="d-flex align-items-center border-bottom py-2 gap-2">
-              <div class="flex-grow-1">
-                <div class="fw-semibold">
-                  @if (r.tipo === 'promo') { <span class="badge text-bg-success me-1"><i class="bi bi-tags-fill"></i> Promo</span> }
-                  {{ nombre(r) }}
-                </div>
-                <small class="text-muted">
-                  {{ precio(r) | currency }} c/u
-                  @if (r.tipo === 'promo') { · {{ contenido(r.promo) }} }
-                </small>
+        @for (r of carrito(); track clave(r)) {
+          <div class="renglon">
+            <div class="renglon__info">
+              <div class="renglon__nombre">
+                @if (r.tipo === 'promo') { <i class="bi bi-tags-fill text-success" title="Promoción"></i> }
+                {{ nombre(r) }}
               </div>
-              <div class="input-group input-group-sm" style="width: 120px;">
-                <button class="btn btn-outline-secondary" (click)="cambiarCantidad(r, r.cantidad - 1)"><i class="bi bi-dash"></i></button>
-                <input type="number" class="form-control text-center" min="0" step="any"
-                       [ngModel]="r.cantidad" (ngModelChange)="cambiarCantidad(r, +$event)">
-                <button class="btn btn-outline-secondary" (click)="cambiarCantidad(r, r.cantidad + 1)"><i class="bi bi-plus"></i></button>
-              </div>
-              <div class="monto" style="width: 100px;">{{ precio(r) * r.cantidad | currency }}</div>
-              <button class="btn btn-sm btn-link text-danger" (click)="quitar(r)" title="Quitar"><i class="bi bi-trash"></i></button>
+              <small class="text-muted">{{ precio(r) | currency }} c/u</small>
             </div>
-          } @empty {
-            <p class="text-muted text-center py-4 mb-0">Agregá productos para empezar una venta</p>
+            <div class="cantidad">
+              <button type="button" aria-label="Uno menos" (click)="cambiarCantidad(r, r.cantidad - 1)">
+                <i class="bi" [class.bi-dash]="r.cantidad > 1" [class.bi-trash]="r.cantidad <= 1" aria-hidden="true"></i>
+              </button>
+              <input type="number" min="0" step="any" aria-label="Cantidad" [ngModel]="r.cantidad" (ngModelChange)="cambiarCantidad(r, +$event)">
+              <button type="button" aria-label="Uno más" (click)="cambiarCantidad(r, r.cantidad + 1)"><i class="bi bi-plus" aria-hidden="true"></i></button>
+            </div>
+            <div class="renglon__total monto">{{ precio(r) * r.cantidad | currency }}</div>
+          </div>
+        } @empty {
+          @if (!ultimaVenta()) {
+            <div class="vacio vacio--chico">
+              <i class="bi bi-cart3 vacio__icono" aria-hidden="true"></i>
+              <p class="text-muted mb-0">Tocá un producto para empezar</p>
+            </div>
           }
-        </div>
+        }
+      </div>
 
-        <div class="d-flex justify-content-between align-items-baseline mt-3">
-          <span class="text-muted">
-            {{ cantidadItems() | number:'1.0-2' }} unidades
-            @if (ahorroPromos() > 0) { <span class="text-success">· ahorro en promos {{ ahorroPromos() | currency }}</span> }
+      <footer class="vender__cobro">
+        <div class="d-flex justify-content-between align-items-baseline">
+          <span class="text-muted small">
+            {{ cantidadItems() | number:'1.0-2' }} {{ cantidadItems() === 1 ? 'unidad' : 'unidades' }}
+            @if (ahorroPromos() > 0) { <span class="text-success">· ahorra {{ ahorroPromos() | currency }}</span> }
           </span>
-          <span class="fs-2 fw-bold">{{ total() | currency }}</span>
+          <span class="vender__total">{{ total() | currency }}</span>
         </div>
 
-        <div class="btn-group flex-wrap my-3" role="group" aria-label="Método de pago">
+        <div class="metodos" role="group" aria-label="Método de pago">
           @for (m of metodos; track m.valor) {
-            <button type="button" class="btn" [class.btn-primary]="metodo() === m.valor" [class.btn-outline-primary]="metodo() !== m.valor"
-                    (click)="metodo.set(m.valor)">
-              <i class="bi" [class]="m.icono"></i> {{ m.nombre }}
+            <button type="button" class="metodo" [class.metodo--activo]="metodo() === m.valor"
+                    [attr.aria-pressed]="metodo() === m.valor" (click)="metodo.set(m.valor)">
+              <i class="bi" [class]="m.icono" aria-hidden="true"></i>
+              <span>{{ m.nombre === 'Transferencia' ? 'Transf.' : m.nombre }}</span>
             </button>
           }
         </div>
 
         @if (metodo() === 'EFECTIVO') {
-          <div class="row g-2 align-items-center mb-3">
-            <div class="col-6">
-              <label class="form-label small mb-1" for="pagaCon">Paga con</label>
+          <div class="paga-con">
+            <div class="input-group">
+              <label class="input-group-text" for="pagaCon">Paga con $</label>
               <input id="pagaCon" type="number" class="form-control" min="0" placeholder="Opcional"
                      [ngModel]="pagaCon()" (ngModelChange)="pagaCon.set($event === '' || $event === null ? null : +$event)">
             </div>
-            <div class="col-6 text-end">
-              @if (vuelto() !== null) {
-                <div class="small text-muted">Vuelto</div>
-                <div class="fs-4 fw-semibold" [class.text-danger]="vuelto()! < 0">{{ vuelto() | currency }}</div>
+            @if (vuelto() !== null) {
+              <div class="paga-con__vuelto" [class.text-danger]="vuelto()! < 0">
+                <small>{{ vuelto()! < 0 ? 'Falta' : 'Vuelto' }}</small>
+                <strong>{{ (vuelto()! < 0 ? -vuelto()! : vuelto()) | currency }}</strong>
+              </div>
+            }
+          </div>
+          @if (carrito().length) {
+            <div class="billetes" role="group" aria-label="Pago rápido">
+              <button type="button" class="chip" (click)="pagaCon.set(total())">Justo</button>
+              @for (b of billetes(); track b) {
+                <button type="button" class="chip" (click)="pagaCon.set(b)">{{ b | currency:'ARS':'symbol':'1.0-0' }}</button>
               }
             </div>
-          </div>
+          }
         }
 
         @if (faltantes().length) {
-          <div class="alert alert-warning py-2">
-            <i class="bi bi-exclamation-triangle"></i> No alcanza el stock:
+          <div class="alert alert-warning py-1 px-2 small mb-0">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> No alcanza el stock:
             @for (f of faltantes(); track f) { <div>{{ f }}</div> }
           </div>
         }
         @if (error()) {
-          <div class="alert alert-danger py-2">{{ error() }}</div>
+          <div class="alert alert-danger py-1 px-2 small mb-0">{{ error() }}</div>
         }
 
-        <button class="btn btn-success btn-lg w-100" [disabled]="!puedeCobrar()" (click)="cobrar()">
+        <button class="btn btn-success btn-lg w-100 vender__cobrar" [disabled]="!puedeCobrar()" (click)="cobrar()">
           @if (cobrando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-          <i class="bi bi-check2-circle"></i> Cobrar {{ total() | currency }} <kbd class="ms-1 small">F2</kbd>
+          Cobrar {{ total() | currency }} <kbd class="ms-1 d-none d-lg-inline">F2</kbd>
         </button>
-        <div class="text-muted small text-center mt-2 d-none d-lg-block">
-          <kbd>F4</kbd> método de pago · <kbd>F6</kbd> paga con · <kbd>F9</kbd> vaciar · <kbd>Esc</kbd> limpiar búsqueda
+        <div class="vender__atajos">
+          <kbd>F4</kbd> pago · <kbd>F6</kbd> paga con · <kbd>F9</kbd> vaciar · <kbd>Esc</kbd> limpiar
         </div>
-      </div>
-    </div>
+      </footer>
+    </section>
   </div>
+
+  @if (carrito().length) {
+    <button type="button" class="ir-a-venta" (click)="irALaVenta()">
+      <span><i class="bi bi-cart3" aria-hidden="true"></i> {{ cantidadItems() | number:'1.0-2' }} en la venta</span>
+      <strong>{{ total() | currency }}</strong>
+    </button>
+  }
 </div>

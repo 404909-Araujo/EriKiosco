@@ -41,7 +41,7 @@
     </div>
 
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table appTablaTarjetas class="table table-hover align-middle mb-0">
         <thead>
           <tr><th>Nombre</th><th>Categoría</th><th>Código</th><th>Proveedor</th><th class="text-end">Costo</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th>Estado</th><th></th></tr>
         </thead>
@@ -49,9 +49,9 @@
           @for (p of visibles(); track p.id) {
             <tr [class.text-muted]="!p.activo">
               <td class="fw-semibold">{{ p.nombre }}</td>
-              <td>{{ p.categoria }}</td>
-              <td><small class="font-monospace">{{ p.codigoBarras }}</small></td>
-              <td>{{ nombreProveedor(p.idProveedor) }}</td>
+              <td class="d-none d-md-table-cell">{{ p.categoria }}</td>
+              <td class="d-none d-md-table-cell"><small class="font-monospace">{{ p.codigoBarras }}</small></td>
+              <td class="d-none d-md-table-cell">{{ nombreProveedor(p.idProveedor) }}</td>
               <td class="monto">
                 @if (p.costo !== null) { {{ p.costo | currency }} } @else { <span class="text-muted">—</span> }
               </td>
@@ -78,7 +78,13 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="9" class="text-center text-muted py-4">No hay productos</td></tr>
+            <tr><td colspan="9">
+              @if (productos().length) {
+                <div class="vacio"><i class="bi bi-search vacio__icono" aria-hidden="true"></i><p class="vacio__titulo">No encontramos productos</p><p class="text-muted mb-0">Probá con otra búsqueda o sacá el filtro.</p></div>
+              } @else {
+                <div class="vacio"><i class="bi bi-box-seam vacio__icono" aria-hidden="true"></i><p class="vacio__titulo">Todavía no cargaste productos</p><p class="text-muted mb-0">Podés cargarlos de a uno o importar una planilla de Excel.</p><div class="d-flex flex-wrap justify-content-center gap-2 mt-3"><button class="btn btn-primary" (click)="nuevo()">Nuevo producto</button><button class="btn btn-outline-primary" (click)="importando.set(true)">Importar planilla</button></div></div>
+              }
+            </td></tr>
           }
         </tbody>
       </table>

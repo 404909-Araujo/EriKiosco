@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Producto, Promocion } from '../../core/models';
 import { PromocionForm, PromocionesService } from '../../core/services/promociones.service';
 import { mensajeDeError } from '../../core/errores';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 interface RenglonPromo {
   productoId: number | null;
@@ -13,7 +14,7 @@ interface RenglonPromo {
 /** Pestaña "Promociones" de la pantalla de productos: lista y alta/edición de combos. */
 @Component({
   selector: 'app-promociones',
-  imports: [FormsModule, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, DecimalPipe],
   templateUrl: './promociones.component.html',
 })
 export class PromocionesComponent implements OnInit {

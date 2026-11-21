@@ -4,7 +4,7 @@
 </div>
 
 @if (error()) {
-  <div class="alert alert-danger">{{ error() }}</div>
+  <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" aria-label="Cerrar" (click)="error.set('')"></button></div>
 }
 @if (aviso()) {
   <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div>
@@ -190,7 +190,7 @@
     <div class="card-body">
       <h2 class="h5">Historial de cajas</h2>
       <div class="table-responsive">
-        <table class="table table-hover table-sm align-middle mb-0">
+        <table appTablaTarjetas class="table table-hover table-sm align-middle mb-0">
           <thead>
             <tr>
               <th>#</th><th>Apertura</th><th>Cierre</th><th class="text-end">Ventas</th>

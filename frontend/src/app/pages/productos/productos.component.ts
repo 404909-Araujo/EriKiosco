@@ -8,10 +8,11 @@ import { mensajeDeError } from '../../core/errores';
 import { PromocionesComponent } from './promociones.component';
 import { ActualizarPreciosComponent } from './actualizar-precios.component';
 import { ImportarProductosComponent } from './importar-productos.component';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PercentPipe, PromocionesComponent, ActualizarPreciosComponent, ImportarProductosComponent],
+  imports: [TablaTarjetasDirective, ReactiveFormsModule, FormsModule, CurrencyPipe, DecimalPipe, PercentPipe, PromocionesComponent, ActualizarPreciosComponent, ImportarProductosComponent],
   templateUrl: './productos.component.html',
 })
 export class ProductosComponent implements OnInit {

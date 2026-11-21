@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { ProductoVendido, ReporteVentas, nombreMetodo } from '../../core/models';
 import { ReportesService } from '../../core/services/reportes.service';
 import { mensajeDeError } from '../../core/errores';
-import { hoy, primerDiaDelMes } from '../../core/fechas';
+import { diasEntre, hoy, primerDiaDelMes, sumarDias, variacion } from '../../core/fechas';
 
 @Component({
   selector: 'app-reportes',
@@ -19,9 +19,16 @@ export class ReportesComponent implements OnInit {
   desde = signal(primerDiaDelMes());
   hasta = signal(hoy());
   reporte = signal<ReporteVentas | null>(null);
+  /** El período inmediatamente anterior, de la misma cantidad de días. */
+  anterior = signal<ReporteVentas | null>(null);
   masVendidos = signal<ProductoVendido[]>([]);
   cargando = signal(false);
   error = signal('');
+
+  cambioTotal = computed(() => variacion(this.reporte()?.total ?? 0, this.anterior()?.total ?? 0));
+  cambioGanancia = computed(() => variacion(this.reporte()?.ganancia ?? 0, this.anterior()?.ganancia ?? 0));
+  cambioCantidad = computed(() => variacion(this.reporte()?.cantidadVentas ?? 0, this.anterior()?.cantidadVentas ?? 0));
+  cambioTicket = computed(() => variacion(this.reporte()?.ticketPromedio ?? 0, this.anterior()?.ticketPromedio ?? 0));
 
   /** Máximos para escalar las barras al 100%. */
   maxMetodo = computed(() => Math.max(1, ...(this.reporte()?.porMetodoPago.map(m => m.total) ?? [])));
@@ -35,12 +42,15 @@ export class ReportesComponent implements OnInit {
   cargar(): void {
     this.cargando.set(true);
     this.error.set('');
+    const dias = diasEntre(this.desde(), this.hasta());
     forkJoin({
+      anterior: this.reportesService.ventas(sumarDias(this.desde(), -dias), sumarDias(this.desde(), -1)),
       reporte: this.reportesService.ventas(this.desde(), this.hasta()),
       masVendidos: this.reportesService.masVendidos(this.desde(), this.hasta(), 10),
     }).subscribe({
       next: r => {
         this.reporte.set(r.reporte);
+        this.anterior.set(r.anterior);
         this.masVendidos.set(r.masVendidos);
         this.cargando.set(false);
       },

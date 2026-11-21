@@ -5,7 +5,7 @@
   </div>
 </div>
 
-@if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+@if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" aria-label="Cerrar" (click)="error.set('')"></button></div> }
 @if (aviso()) { <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div> }
 
 <div class="card">
@@ -15,7 +15,7 @@
       <span class="fw-bold">Total del día: {{ total() | currency }}</span>
     </div>
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table appTablaTarjetas class="table table-hover align-middle mb-0">
         <thead>
           <tr><th>#</th><th>Hora</th><th>Cajero</th><th>Pago</th><th class="text-end">Total</th><th></th></tr>
         </thead>
@@ -57,7 +57,7 @@
             }
           } @empty {
             <tr><td colspan="6" class="text-center text-muted py-4">
-              @if (cargando()) { <span class="spinner-border spinner-border-sm"></span> } @else { No hay ventas ese día }
+              @if (cargando()) { <span class="spinner-border spinner-border-sm"></span> } @else { <div class="vacio"><i class="bi bi-receipt vacio__icono" aria-hidden="true"></i><p class="vacio__titulo">No hay ventas ese día</p><p class="text-muted mb-0">Elegí otra fecha o andá a Vender.</p></div> }
             </td></tr>
           }
         </tbody>

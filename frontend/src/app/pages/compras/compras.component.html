@@ -16,7 +16,7 @@
     </div>
 
     <div class="table-responsive">
-      <table class="table align-middle">
+      <table appTablaTarjetas class="table align-middle">
         <thead><tr><th style="min-width: 220px;">Producto</th><th style="width: 130px;">Cantidad</th><th style="width: 160px;">Costo unitario</th><th class="text-end">Subtotal</th><th></th></tr></thead>
         <tbody>
           @for (r of renglones(); track $index; let i = $index) {
@@ -74,7 +74,7 @@
       </div>
     </div>
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table appTablaTarjetas class="table table-hover align-middle mb-0">
         <thead><tr><th>#</th><th>Hora</th><th>Proveedor</th><th>Productos</th><th>Registró</th><th class="text-end">Total</th><th></th></tr></thead>
         <tbody>
           @for (c of compras(); track c.id) {
@@ -99,7 +99,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="text-center text-muted py-4">No hay compras ese día</td></tr>
+            <tr><td colspan="7"><div class="vacio"><i class="bi bi-truck vacio__icono" aria-hidden="true"></i><p class="vacio__titulo">No hay compras ese día</p><p class="text-muted mb-0">Cuando llegue mercadería, cargala arriba y el stock se actualiza solo.</p></div></td></tr>
           }
         </tbody>
       </table>

@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Proveedor } from '../../core/models';
 import { ProveedorForm, ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
+import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-proveedores',
-  imports: [ReactiveFormsModule],
+  imports: [TablaTarjetasDirective, ReactiveFormsModule],
   templateUrl: './proveedores.component.html',
 })
 export class ProveedoresComponent implements OnInit {
