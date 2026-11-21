@@ -7,19 +7,19 @@
   --ek-tinta: #4a403a;
   --ek-titulos: #4a403a;
   --ek-tinta-suave: #75675e;
-  --ek-crema: #faf7f2;
+  --ek-crema: #ffffff;
   --ek-arena: #f4ece2;
   --ek-borde: #e9dccd;
   --ek-superficie: #ffffff;
   --ek-entrada: #fffdfa;
-  --ek-tenue: #fdfaf6;
+  --ek-tenue: #faf7f2;
   --ek-acento: #a66a50;
   --ek-acento-oscuro: #8b5742;
   --ek-acento-claro: #f5e9e2;
   --ek-acento-tenue: #fbf4ef;
   --ek-acento-apagado: #d3b5a6;
   --ek-acento-borde: #dcc0b1;
-  --ek-secundario: #d4a58c;
+  --ek-secundario: #f1e6d6;
   --ek-promo: #e8cda2;
   --ek-promo-borde: #ddbd8b;
   --ek-promo-texto: #5f4b2c;
@@ -278,7 +278,7 @@ kbd {
 
 .table {
   --bs-table-bg: transparent;
-  --bs-table-hover-bg: var(--ek-crema);
+  --bs-table-hover-bg: var(--ek-tenue);
   --bs-table-border-color: var(--ek-arena);
 }
 
@@ -292,7 +292,7 @@ kbd {
 }
 
 .table-light {
-  --bs-table-bg: var(--ek-crema);
+  --bs-table-bg: var(--ek-tenue);
   --bs-table-color: var(--ek-tinta);
   --bs-table-border-color: var(--ek-arena);
 }
@@ -723,7 +723,7 @@ kbd {
 
 .tile:active:not(:disabled) { transform: scale(.98); }
 .tile:focus-visible { outline: 2px solid var(--ek-acento); outline-offset: 1px; }
-.tile:disabled { background: var(--ek-crema); color: var(--ek-tinta-suave); cursor: not-allowed; }
+.tile:disabled { background: var(--ek-tenue); color: var(--ek-tinta-suave); cursor: not-allowed; }
 
 .tile--elegido {
   background: var(--ek-acento-tenue);
@@ -974,7 +974,7 @@ kbd {
   font-weight: 600;
 }
 
-.kpi__titulo .bi { color: var(--ek-secundario); margin-right: .15rem; }
+.kpi__titulo .bi { color: var(--ek-acento); margin-right: .15rem; }
 
 .kpi__valor {
   font-size: clamp(1.3rem, 2.4vw, 1.85rem);
@@ -1002,7 +1002,7 @@ kbd {
 
 .paso {
   align-items: center;
-  background: var(--ek-crema);
+  background: var(--ek-tenue);
   border: 1px solid var(--ek-arena);
   border-radius: .7rem;
   display: flex;

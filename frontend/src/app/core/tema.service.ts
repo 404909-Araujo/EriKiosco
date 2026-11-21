@@ -3,7 +3,7 @@ import { Injectable, signal } from '@angular/core';
 export type Tema = 'calida' | 'azul';
 
 export const TEMAS: { valor: Tema; nombre: string; barra: string; muestras: string[] }[] = [
-  { valor: 'calida', nombre: 'Cálida', barra: '#efe2d3', muestras: ['#a66a50', '#d4a58c', '#e8cda2', '#efe2d3', '#faf7f2', '#4a403a'] },
+  { valor: 'calida', nombre: 'Cálida', barra: '#efe2d3', muestras: ['#a66a50', '#f1e6d6', '#e8cda2', '#efe2d3', '#ffffff', '#4a403a'] },
   { valor: 'azul', nombre: 'Azul', barra: '#164e63', muestras: ['#164e63', '#0891b2', '#14b8a6', '#cffafe', '#f0f9ff', '#1e293b'] },
 ];
 
