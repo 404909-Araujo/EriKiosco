@@ -4,6 +4,7 @@ import { AuthService } from './core/auth.service';
 import { TicketService } from './core/ticket.service';
 import { ActualizacionesService } from './core/actualizaciones.service';
 import { TicketComponent } from './core/ticket.component';
+import { TemaService } from './core/tema.service';
 
 interface OpcionMenu {
   ruta: string;
@@ -52,6 +53,7 @@ export class AppComponent {
   auth = inject(AuthService);
   tickets = inject(TicketService);
   actualizaciones = inject(ActualizacionesService);
+  private tema = inject(TemaService); // aplica el tema guardado al abrir la app
   menuAbierto = signal(false);
   plegado = signal(leerPlegado());
 
