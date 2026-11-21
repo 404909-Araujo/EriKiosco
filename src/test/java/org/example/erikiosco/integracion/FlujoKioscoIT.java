@@ -127,6 +127,30 @@ class FlujoKioscoIT {
                 .andExpect(jsonPath("$.errores.idProveedor").exists());
     }
 
+    @Test
+    @Order(14)
+    void listadosConYSinFiltros() throws Exception {
+        mvc.perform(con(tokenCajero, get("/productos"))).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(con(tokenCajero, get("/productos?soloActivos=true"))).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(con(tokenCajero, get("/productos?buscar=alfa"))).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(con(tokenCajero, get("/productos?buscar=bebidas&soloActivos=true"))).andExpect(jsonPath("$", hasSize(1)));
+
+        String sinFiltros = """
+                {"porcentaje":10,"redondeo":"NINGUNO"}""";
+        String porProveedor = """
+                {"porcentaje":10,"redondeo":"NINGUNO","idProveedor":%d}""".formatted(proveedorId);
+        String porProveedorInexistente = """
+                {"porcentaje":10,"redondeo":"NINGUNO","idProveedor":999999}""";
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), sinFiltros)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), porProveedor)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), porProveedorInexistente)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+
+        for (String url : List.of("/proveedores", "/ventas", "/compras", "/promociones", "/caja", "/reportes/ventas",
+                "/reportes/productos-mas-vendidos", "/usuarios", "/auditoria", "/backups", "/backups/disponible")) {
+            mvc.perform(con(tokenAdmin, get(url))).andExpect(status().isOk());
+        }
+    }
+
     // ---------- compra a proveedor ----------
 
     @Test

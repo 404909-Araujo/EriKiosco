@@ -17,11 +17,13 @@ public interface ProductosRepository extends JpaRepository<ProductoEntity, Long>
     Optional<ProductoEntity> findByNombre(String nombre);
     Optional<ProductoEntity> findByCodigoBarras(String codigoBarras);
 
+    // Los cast son necesarios: PostgreSQL no puede deducir el tipo de un parámetro que llega en null.
+
     /** Filtra por texto en el nombre o la categoría (si viene) y opcionalmente solo activos. */
     @Query("""
             select p from ProductoEntity p
-            where (:texto is null or lower(p.nombre) like lower(concat('%', :texto, '%'))
-                                  or lower(p.categoria) like lower(concat('%', :texto, '%')))
+            where (cast(:texto as string) is null or lower(p.nombre) like lower(concat('%', cast(:texto as string), '%'))
+                                  or lower(p.categoria) like lower(concat('%', cast(:texto as string), '%')))
               and (:soloActivos = false or p.activo = true)
             order by p.nombre""")
     List<ProductoEntity> buscar(@Param("texto") String texto, @Param("soloActivos") boolean soloActivos);
@@ -31,10 +33,17 @@ public interface ProductosRepository extends JpaRepository<ProductoEntity, Long>
     @Query("""
             select p from ProductoEntity p join fetch p.proveedor pr
             where p.activo = true
-              and (:categoria is null or lower(p.categoria) = lower(:categoria))
-              and (:idProveedor is null or pr.id = :idProveedor)
+              and (cast(:categoria as string) is null or lower(p.categoria) = lower(cast(:categoria as string)))
+              and (:todosLosProveedores = true or pr.id = :idProveedor)
             order by p.categoria, p.nombre""")
-    List<ProductoEntity> activosParaActualizarPrecio(@Param("categoria") String categoria, @Param("idProveedor") Long idProveedor);
+    List<ProductoEntity> activosParaActualizarPrecio(@Param("categoria") String categoria,
+                                                     @Param("todosLosProveedores") boolean todosLosProveedores,
+                                                     @Param("idProveedor") long idProveedor);
+
+    /** Sin proveedor (null) trae los de todos. */
+    default List<ProductoEntity> activosParaActualizarPrecio(String categoria, Long idProveedor) {
+        return activosParaActualizarPrecio(categoria, idProveedor == null, idProveedor == null ? 0L : idProveedor);
+    }
 
     @Query("select p from ProductoEntity p where p.activo = true and p.stockActual <= p.stockMinimo order by p.nombre")
     List<ProductoEntity> findConStockBajo();
