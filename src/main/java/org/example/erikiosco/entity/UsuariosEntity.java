@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 @Entity
@@ -27,5 +29,16 @@ public class UsuariosEntity {
 
     @Column(name="activo", nullable = false)
     private Boolean activo = true;
+
+    // Código de un solo uso para recuperar la contraseña: se guarda hasheado, con vencimiento
+    // y un contador de intentos fallidos. Lo genera un ADMIN y se muestra una sola vez.
+    @Column(name="codigo_recuperacion", length=200)
+    private String codigoRecuperacion;
+
+    @Column(name="codigo_recuperacion_expira")
+    private LocalDateTime codigoRecuperacionExpira;
+
+    @Column(name="codigo_recuperacion_intentos", nullable = false)
+    private Integer codigoRecuperacionIntentos = 0;
 
 }

@@ -31,6 +31,15 @@ export interface Usuario {
   activo: boolean;
 }
 
+/** Código de un solo uso para recuperar la contraseña. Se muestra una sola vez. */
+export interface CodigoRecuperacion {
+  nombre: string;
+  codigo: string;
+  expiraEn: string;
+  /** QUÉ PASÓ CON EL AVISO POR WHATSAPP: no configurado, enviado o falló. */
+  envioWhatsapp: 'NO_CONFIGURADO' | 'ENVIADO' | 'FALLO';
+}
+
 export interface Proveedor {
   id: number;
   nombre: string;

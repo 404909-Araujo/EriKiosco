@@ -3,6 +3,7 @@ import { adminGuard, authGuard } from './core/guards';
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent) },
+  { path: 'recuperar', loadComponent: () => import('./pages/recuperar/recuperar.component').then(m => m.RecuperarComponent) },
 
   // cualquier usuario logueado
   { path: 'venta', canActivate: [authGuard], loadComponent: () => import('./pages/venta/venta.component').then(m => m.VentaComponent) },

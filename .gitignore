@@ -37,3 +37,6 @@ application-local.properties
 
 ### Versión armada para el kiosco (empaquetar.ps1) ###
 /instalacion/
+
+### Scripts locales de mantenimiento ###
+backup.ps1

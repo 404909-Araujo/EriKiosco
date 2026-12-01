@@ -1,6 +1,9 @@
 package org.example.erikiosco.services;
 
 import org.example.erikiosco.DTO.CambioContrasenaDto;
+import org.example.erikiosco.DTO.RecuperacionAdminDto;
+import org.example.erikiosco.DTO.RecuperacionDto;
+import org.example.erikiosco.DTO.CodigoRecuperacionDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
@@ -21,4 +24,10 @@ public interface UsuariosService {
     void cambiarContrasena(Long id, CambioContrasenaDto dto);
     /** Un ADMIN le pone una contraseña nueva a otro usuario (por ejemplo, si se la olvidó). */
     void resetearContrasena(Long id, CambioContrasenaDto dto);
+    /** Un ADMIN genera un código de un solo uso para que ese usuario recupere su contraseña. */
+    CodigoRecuperacionDto generarCodigoRecuperacion(Long id);
+    /** Sin sesión: el usuario cambia su contraseña con un código de recuperación válido. */
+    void recuperarContrasena(RecuperacionDto dto);
+    /** Sin sesión: resetea la contraseña de un ADMIN con la clave maestra del servidor. */
+    void recuperarAdmin(RecuperacionAdminDto dto);
 }

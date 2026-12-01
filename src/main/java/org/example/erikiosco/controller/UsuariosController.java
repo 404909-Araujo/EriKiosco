@@ -3,12 +3,16 @@ package org.example.erikiosco.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.CambioContrasenaDto;
+import org.example.erikiosco.DTO.CodigoRecuperacionDto;
+import org.example.erikiosco.DTO.RecuperacionAdminDto;
+import org.example.erikiosco.DTO.RecuperacionDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
 import org.example.erikiosco.DTO.UsuariosDto;
 import org.example.erikiosco.security.UsuarioActual;
 import org.example.erikiosco.services.UsuariosService;
+import org.example.erikiosco.services.WhatsappService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -21,8 +25,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UsuariosController {
 
+    /** Nombre ficticio con el que IntentosDeLogin frena los intentos contra la clave maestra. */
+    private static final String CLAVE_FRENO_RECUPERACION_ADMIN = "recuperacion-admin";
+
     private final UsuariosService usuariosService;
     private final org.example.erikiosco.security.IntentosDeLogin intentosDeLogin;
+    private final WhatsappService whatsapp;
 
     /**
      * Público. 200 con el token y los datos del usuario, 401 si las credenciales no son válidas,
@@ -56,6 +64,35 @@ public class UsuariosController {
         usuariosService.cambiarContrasena(UsuarioActual.id(jwt), dto);
     }
 
+    /**
+     * Público. Cambia la contraseña con un código de recuperación de un solo uso (lo genera un ADMIN
+     * desde Usuarios). El código vence a las 24 horas y se bloquea después de varios intentos.
+     */
+    @PostMapping("/recuperacion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recuperarContrasena(@Valid @RequestBody RecuperacionDto dto) {
+        usuariosService.recuperarContrasena(dto);
+    }
+
+    /**
+     * Público. Última vía cuando nadie puede entrar: resetea la contraseña de un ADMIN con la clave
+     * maestra del servidor (RECUPERACION_CLAVE). Usa el mismo freno contra la fuerza bruta que el login.
+     */
+    @PostMapping("/recuperacion/admin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recuperarAdmin(@Valid @RequestBody RecuperacionAdminDto dto,
+                               jakarta.servlet.http.HttpServletRequest request) {
+        String ip = request.getRemoteAddr();
+        intentosDeLogin.verificar(CLAVE_FRENO_RECUPERACION_ADMIN, ip);
+        try {
+            usuariosService.recuperarAdmin(dto);
+            intentosDeLogin.exito(CLAVE_FRENO_RECUPERACION_ADMIN);
+        } catch (org.example.erikiosco.exception.BusinessException e) {
+            intentosDeLogin.fallo(CLAVE_FRENO_RECUPERACION_ADMIN, ip);
+            throw e;
+        }
+    }
+
     // --- desde acá, solo ADMIN (ver SecurityConfig) ---
 
     @PostMapping
@@ -84,6 +121,21 @@ public class UsuariosController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetearContrasena(@PathVariable Long id, @Valid @RequestBody CambioContrasenaDto dto) {
         usuariosService.resetearContrasena(id, dto);
+    }
+
+    /**
+     * Genera un código de recuperación de un solo uso para ese usuario. El código se muestra una
+     * sola vez: después queda guardado hasheado y no se puede volver a ver.
+     *
+     * <p>Si el WhatsApp del kiosco está configurado, además se manda solo a ese número. El código se
+     * devuelve igual, así que si no hay internet el ADMIN lo puede dictar.
+     */
+    @PostMapping("/{id}/codigo-recuperacion")
+    public CodigoRecuperacionDto generarCodigoRecuperacion(@PathVariable Long id) {
+        CodigoRecuperacionDto dto = usuariosService.generarCodigoRecuperacion(id);
+        dto.setEnvioWhatsapp(
+                whatsapp.enviarCodigo(id, dto.getNombre(), dto.getCodigo(), dto.getExpiraEn()).name());
+        return dto;
     }
 
     @PatchMapping("/{id}/desactivar")

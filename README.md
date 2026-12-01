@@ -57,6 +57,24 @@ Hace falta Java 17 o más en esa PC. `GET /estado` responde si el servidor está
 
 Siempre tiene que quedar al menos un ADMIN activo.
 
+## Si alguien olvida la contraseña
+
+No hay email, así que la recuperación es local:
+
+1. **Un ADMIN genera un código** en *Usuarios* (botón del escudito en la fila del usuario). Se muestra **una sola
+   vez**, vence a las 24 horas y se bloquea después de 5 intentos fallidos.
+2. **El usuario lo usa** en *¿Olvidaste tu contraseña?* → *Tengo un código*: usuario + código + contraseña nueva.
+3. **Aviso por WhatsApp (opcional).** Si se configura `erikiosco.whatsapp.telefono` y `erikiosco.whatsapp.apikey`
+   (servicio gratuito CallMeBot), el código se manda solo a ese número fijo del kiosco cuando el ADMIN lo genera,
+   así lo ve aunque no esté frente a la computadora. El código **sigue apareciendo en pantalla**: si no hay
+   internet o el envío falla, la recuperación funciona igual.
+4. **Última vía (solo ADMIN).** Si nadie puede entrar, se define `erikiosco.recuperacion.clave` (o la variable
+   `RECUPERACION_CLAVE`) y en la pestaña *Soy ADMIN* se resetea la contraseña de un ADMIN con esa clave.
+   Si queda vacía, esa vía queda deshabilitada.
+
+Todo queda registrado en *Auditoría*: `GENERAR_CODIGO_RECUPERACION`, `ENVIAR_CODIGO_WHATSAPP`,
+`RECUPERAR_CONTRASENA` y `RECUPERAR_ADMIN`.
+
 ## Un día en el kiosco
 
 ```http
@@ -119,7 +137,7 @@ Todos los errores tienen el mismo formato:
 
 | Recurso | Endpoints |
 |---|---|
-| Usuarios | `POST /usuarios/login` · `GET /usuarios/me` · `PUT /usuarios/me/contrasena` · `GET/POST /usuarios` · `GET/PUT /usuarios/{id}` · `PUT /usuarios/{id}/contrasena` · `PATCH /usuarios/{id}/activar\|desactivar` |
+| Usuarios | `POST /usuarios/login` · `POST /usuarios/recuperacion` · `POST /usuarios/recuperacion/admin` · `GET /usuarios/me` · `PUT /usuarios/me/contrasena` · `GET/POST /usuarios` · `GET/PUT /usuarios/{id}` · `PUT /usuarios/{id}/contrasena` · `POST /usuarios/{id}/codigo-recuperacion` · `PATCH /usuarios/{id}/activar\|desactivar` |
 | Productos | `GET /productos?buscar=&soloActivos=` · `GET /productos/{id}` · `GET /productos/codigo/{codigo}` · `GET /productos/stock-bajo` · `POST /productos` · `PUT /productos/{id}` · `PATCH /productos/{id}/activar\|desactivar` |
 | Promociones | `GET /promociones?soloVigentes=` · `GET /promociones/{id}` · `POST /promociones` · `PUT /promociones/{id}` · `PATCH /promociones/{id}/activar|desactivar` |
 | Proveedores | `GET/POST /proveedores` · `GET/PUT /proveedores/{id}` · `PATCH /proveedores/{id}/activar\|desactivar` |

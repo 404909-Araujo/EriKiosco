@@ -23,6 +23,7 @@
               <td class="text-end text-nowrap">
                 <button class="btn btn-sm btn-outline-primary" (click)="editar(u)" title="Editar"><i class="bi bi-pencil"></i></button>
                 <button class="btn btn-sm btn-outline-secondary ms-1" (click)="abrirReseteo(u)" title="Cambiar contraseña"><i class="bi bi-key"></i></button>
+                <button class="btn btn-sm btn-outline-secondary ms-1" (click)="generarCodigo(u)" title="Generar código de recuperación"><i class="bi bi-shield-lock"></i></button>
                 <button class="btn btn-sm ms-1" [class.btn-outline-secondary]="u.activo" [class.btn-outline-success]="!u.activo"
                         (click)="cambiarEstado(u)">{{ u.activo ? 'Desactivar' : 'Activar' }}</button>
               </td>
@@ -83,6 +84,43 @@
           <button type="submit" class="btn btn-primary" [disabled]="guardando()">Cambiar</button>
         </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (codigoRecuperacion(); as c) {
+  <div class="modal-fondo" (click)="codigoRecuperacion.set(null)">
+    <div class="modal-caja card" (click)="$event.stopPropagation()">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Código de recuperación para {{ c.usuario.nombre }}</h2>
+        <p class="small text-muted">
+          Anotalo y dáselo a la persona. Se muestra <strong>una sola vez</strong> y vence el
+          {{ c.codigo.expiraEn | date:'dd/MM/yyyy HH:mm' }}.
+        </p>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <code class="fs-4 user-select-all">{{ c.codigo.codigo }}</code>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="copiarCodigo()">
+            <i class="bi" [class.bi-clipboard]="!copiado()" [class.bi-check2]="copiado()"></i>
+            {{ copiado() ? 'Copiado' : 'Copiar' }}
+          </button>
+        </div>
+        @if (c.codigo.envioWhatsapp === 'ENVIADO') {
+          <div class="alert alert-success py-2 small">
+            <i class="bi bi-whatsapp"></i> También se envió por WhatsApp al teléfono del kiosco.
+          </div>
+        } @else if (c.codigo.envioWhatsapp === 'FALLO') {
+          <div class="alert alert-warning py-2 small">
+            <i class="bi bi-exclamation-triangle"></i> No se pudo enviar por WhatsApp: dictale el código en persona.
+          </div>
+        }
+        <p class="small text-muted">
+          Para usarlo: cerrá sesión (o abrí el sistema en otro dispositivo) → <em>¿Olvidaste tu contraseña?</em> →
+          <em>Tengo un código</em>.
+        </p>
+        <div class="d-flex justify-content-end">
+          <button type="button" class="btn btn-primary" (click)="codigoRecuperacion.set(null)">Listo</button>
+        </div>
+      </div>
     </div>
   </div>
 }

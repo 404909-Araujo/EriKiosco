@@ -1,10 +1,15 @@
 package org.example.erikiosco.services.impl;
 
 import org.example.erikiosco.services.AuditoriaService;
+import org.example.erikiosco.DTO.CodigoRecuperacionDto;
+import org.example.erikiosco.DTO.RecuperacionAdminDto;
+import org.example.erikiosco.DTO.RecuperacionDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.entity.Rol;
 import org.example.erikiosco.entity.UsuariosEntity;
+import org.example.erikiosco.security.RecuperacionProperties;
 import org.example.erikiosco.security.TokenService;
+import org.example.erikiosco.exception.BusinessException;
 import org.example.erikiosco.exception.UnauthorizedException;
 import org.example.erikiosco.mappers.UsuariosMapper;
 import org.example.erikiosco.repository.UsuariosRepository;
@@ -14,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,7 +38,8 @@ class UsuariosServiceImplTest {
         repo = mock(UsuariosRepository.class);
         TokenService tokens = mock(TokenService.class);
         when(tokens.generar(any())).thenReturn(new TokenService.Token("token-de-prueba", Instant.now()));
-        service = new UsuariosServiceImpl(repo, new UsuariosMapper(), encoder, tokens, mock(AuditoriaService.class));
+        service = new UsuariosServiceImpl(repo, new UsuariosMapper(), encoder, tokens, mock(AuditoriaService.class),
+                new RecuperacionProperties("clave-maestra"));
 
         usuario = new UsuariosEntity();
         usuario.setId(1L);
@@ -40,6 +47,7 @@ class UsuariosServiceImplTest {
         usuario.setRol(Rol.ADMIN);
         usuario.setActivo(true);
         when(repo.findByNombre("eri")).thenReturn(Optional.of(usuario));
+        when(repo.findById(1L)).thenReturn(Optional.of(usuario));
     }
 
     @Test
@@ -68,6 +76,88 @@ class UsuariosServiceImplTest {
         String a = assertThrows(UnauthorizedException.class, () -> service.login(login("nadie", "x"))).getMessage();
         String b = assertThrows(UnauthorizedException.class, () -> service.login(login("eri", "x"))).getMessage();
         assertEquals(a, b);
+    }
+
+    @Test
+    void generarCodigoRecuperacion_guardaElHashYDevuelveElCodigoUnaVez() {
+        usuario.setContrasena(encoder.encode("secreta1"));
+
+        CodigoRecuperacionDto dto = service.generarCodigoRecuperacion(1L);
+
+        assertTrue(dto.getCodigo().matches("[A-Z2-9]{5}-[A-Z2-9]{5}"), dto.getCodigo());
+        assertNotEquals(dto.getCodigo(), usuario.getCodigoRecuperacion());
+        assertTrue(encoder.matches(dto.getCodigo(), usuario.getCodigoRecuperacion()));
+        assertTrue(dto.getExpiraEn().isAfter(LocalDateTime.now()));
+        assertEquals(0, usuario.getCodigoRecuperacionIntentos());
+    }
+
+    @Test
+    void recuperarContrasena_conCodigoValido_cambiaLaContrasenaYLimpiaElCodigo() {
+        String codigo = service.generarCodigoRecuperacion(1L).getCodigo();
+
+        service.recuperarContrasena(recuperacion("eri", codigo, "nuevaClave1"));
+
+        assertTrue(encoder.matches("nuevaClave1", usuario.getContrasena()));
+        assertNull(usuario.getCodigoRecuperacion());
+        assertNull(usuario.getCodigoRecuperacionExpira());
+    }
+
+    @Test
+    void recuperarContrasena_conCodigoIncorrecto_sumaUnIntentoYNoCambiaNada() {
+        usuario.setContrasena(encoder.encode("secreta1"));
+        service.generarCodigoRecuperacion(1L);
+
+        assertThrows(BusinessException.class,
+                () -> service.recuperarContrasena(recuperacion("eri", "AAAAA-AAAAA", "nuevaClave1")));
+
+        assertEquals(1, usuario.getCodigoRecuperacionIntentos());
+        assertTrue(encoder.matches("secreta1", usuario.getContrasena()));
+    }
+
+    @Test
+    void recuperarContrasena_conCodigoVencido_fallaYLoDescarta() {
+        String codigo = service.generarCodigoRecuperacion(1L).getCodigo();
+        usuario.setCodigoRecuperacionExpira(LocalDateTime.now().minusMinutes(1));
+
+        assertThrows(BusinessException.class,
+                () -> service.recuperarContrasena(recuperacion("eri", codigo, "nuevaClave1")));
+
+        assertNull(usuario.getCodigoRecuperacion());
+    }
+
+    @Test
+    void recuperarAdmin_conClaveMaestraCorrecta_reseteaLaContrasena() {
+        usuario.setContrasena(encoder.encode("secreta1"));
+
+        service.recuperarAdmin(recuperacionAdmin("eri", "clave-maestra", "nuevaClave1"));
+
+        assertTrue(encoder.matches("nuevaClave1", usuario.getContrasena()));
+    }
+
+    @Test
+    void recuperarAdmin_conClaveMaestraIncorrecta_falla() {
+        usuario.setContrasena(encoder.encode("secreta1"));
+
+        assertThrows(BusinessException.class,
+                () -> service.recuperarAdmin(recuperacionAdmin("eri", "otra", "nuevaClave1")));
+
+        assertTrue(encoder.matches("secreta1", usuario.getContrasena()));
+    }
+
+    private RecuperacionDto recuperacion(String nombre, String codigo, String nueva) {
+        RecuperacionDto dto = new RecuperacionDto();
+        dto.setNombre(nombre);
+        dto.setCodigo(codigo);
+        dto.setContrasenaNueva(nueva);
+        return dto;
+    }
+
+    private RecuperacionAdminDto recuperacionAdmin(String nombre, String clave, String nueva) {
+        RecuperacionAdminDto dto = new RecuperacionAdminDto();
+        dto.setNombre(nombre);
+        dto.setClave(clave);
+        dto.setContrasenaNueva(nueva);
+        return dto;
     }
 
     private UsuarioLoginDto login(String nombre, String contrasena) {

@@ -3,7 +3,9 @@ package org.example.erikiosco.config;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.example.erikiosco.security.ErroresDeSeguridad;
 import org.example.erikiosco.security.JwtProperties;
+import org.example.erikiosco.security.RecuperacionProperties;
 import org.example.erikiosco.security.TokenService;
+import org.example.erikiosco.security.WhatsappProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -40,7 +42,7 @@ import java.util.List;
  * </ul>
  */
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, RecuperacionProperties.class, WhatsappProperties.class})
 public class SecurityConfig {
 
     @Bean
@@ -51,6 +53,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/usuarios/login").permitAll()
+                        // recuperación de contraseña sin sesión (código de un solo uso y clave maestra)
+                        .requestMatchers(HttpMethod.POST, "/usuarios/recuperacion", "/usuarios/recuperacion/admin").permitAll()
                         .requestMatchers("/", "/error", "/estado", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // la aplicación web (Angular) cuando la sirve el mismo backend
                         .requestMatchers(HttpMethod.GET, "/index.html", "/*.js", "/*.css", "/*.ico", "/media/**",

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Rol, Usuario } from '../models';
+import { Rol, Usuario, CodigoRecuperacion } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class UsuariosService {
@@ -31,5 +31,20 @@ export class UsuariosService {
 
   cambiarMiContrasena(contrasenaActual: string, contrasenaNueva: string): Observable<void> {
     return this.http.put<void>(`${this.url}/me/contrasena`, { contrasenaActual, contrasenaNueva });
+  }
+
+  /** Un ADMIN genera un código de un solo uso para que ese usuario recupere su contraseña. */
+  generarCodigoRecuperacion(id: number): Observable<CodigoRecuperacion> {
+    return this.http.post<CodigoRecuperacion>(`${this.url}/${id}/codigo-recuperacion`, null);
+  }
+
+  /** Sin sesión: cambia la contraseña con un código de recuperación. */
+  recuperarContrasena(nombre: string, codigo: string, contrasenaNueva: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/recuperacion`, { nombre, codigo, contrasenaNueva });
+  }
+
+  /** Sin sesión: resetea la contraseña de un ADMIN con la clave maestra del servidor. */
+  recuperarAdmin(nombre: string, clave: string, contrasenaNueva: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/recuperacion/admin`, { nombre, clave, contrasenaNueva });
   }
 }

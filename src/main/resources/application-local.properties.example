@@ -13,3 +13,14 @@ erikiosco.jwt.secret=CAMBIAR
 # Solo si la base está vacía: crea este ADMIN al arrancar
 #erikiosco.admin-inicial.nombre=admin
 #erikiosco.admin-inicial.contrasena=CAMBIAR
+
+# Clave maestra para recuperar la contraseña de un ADMIN si nadie puede entrar
+# (pantalla "¿Olvidaste tu contraseña?" → pestaña ADMIN). Si no se define, esa vía queda deshabilitada.
+#erikiosco.recuperacion.clave=CAMBIAR
+
+# Aviso del código de recuperación por WhatsApp (opcional, servicio gratuito CallMeBot).
+# Cómo obtener la apikey: con el teléfono del kiosco, mandar por WhatsApp el texto
+# "I allow callmebot to send me messages" al +34 644 51 95 23. El bot responde con la apikey.
+# Si no se configura, el código se muestra solo en pantalla (funciona sin internet).
+#erikiosco.whatsapp.telefono=+5491123456789
+#erikiosco.whatsapp.apikey=123456

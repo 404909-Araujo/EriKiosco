@@ -1,0 +1,105 @@
+<div class="login">
+  <div class="card login__caja">
+    <div class="card-body p-4">
+      <div class="text-center mb-2"><span class="marca-logo" aria-hidden="true">EK</span></div>
+      <h1 class="h3 text-center mb-1">Recuperar contraseña</h1>
+      <p class="text-center text-muted mb-4">Elegí cómo querés recuperar tu acceso</p>
+
+      <ul class="nav nav-pills nav-fill mb-3">
+        <li class="nav-item">
+          <button type="button" class="nav-link" [class.active]="modo() === 'codigo'"
+                  (click)="cambiarModo('codigo')">Tengo un código</button>
+        </li>
+        <li class="nav-item">
+          <button type="button" class="nav-link" [class.active]="modo() === 'admin'"
+                  (click)="cambiarModo('admin')">Soy ADMIN</button>
+        </li>
+      </ul>
+
+      @if (error()) {
+        <div class="alert alert-danger py-2">{{ error() }}</div>
+      }
+
+      @if (listo()) {
+        <div class="alert alert-success py-2">{{ listo() }}</div>
+        <a routerLink="/login" class="btn btn-primary w-100">Ir a iniciar sesión</a>
+      } @else if (modo() === 'codigo') {
+        <p class="small text-muted">
+          Pedile a un ADMIN el código de recuperación: te lo muestra una sola vez y vence a las 24 horas.
+        </p>
+        <form [formGroup]="formCodigo" (ngSubmit)="conCodigo()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="nombreCodigo">Usuario</label>
+            <input id="nombreCodigo" class="form-control" formControlName="nombre" autocomplete="username"
+                   [class.is-invalid]="invalido('codigo', 'nombre')">
+            <div class="invalid-feedback">Ingresá tu usuario</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="codigo">Código de recuperación</label>
+            <input id="codigo" class="form-control" formControlName="codigo" placeholder="XXXXX-XXXXX"
+                   autocomplete="one-time-code" autocapitalize="characters"
+                   [class.is-invalid]="invalido('codigo', 'codigo')">
+            <div class="invalid-feedback">Ingresá el código que te dio el ADMIN</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="claveNuevaCodigo">Contraseña nueva</label>
+            <input id="claveNuevaCodigo" type="password" class="form-control" formControlName="contrasenaNueva"
+                   autocomplete="new-password" placeholder="Mínimo 8 caracteres"
+                   [class.is-invalid]="invalido('codigo', 'contrasenaNueva')">
+            <div class="invalid-feedback">Mínimo 8 caracteres</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="repetirCodigo">Repetir contraseña</label>
+            <input id="repetirCodigo" type="password" class="form-control" formControlName="repetir"
+                   autocomplete="new-password" [class.is-invalid]="invalido('codigo', 'repetir')">
+            <div class="invalid-feedback">Repetí la contraseña nueva</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100" [disabled]="cargando()">
+            @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Cambiar contraseña
+          </button>
+        </form>
+      } @else {
+        <p class="small text-muted">
+          Solo para la cuenta ADMIN del sistema. La clave maestra está en la configuración del servidor
+          (<code>RECUPERACION_CLAVE</code>).
+        </p>
+        <form [formGroup]="formAdmin" (ngSubmit)="conClaveMaestra()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="nombreAdmin">Usuario ADMIN</label>
+            <input id="nombreAdmin" class="form-control" formControlName="nombre" autocomplete="username"
+                   [class.is-invalid]="invalido('admin', 'nombre')">
+            <div class="invalid-feedback">Ingresá el usuario ADMIN</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="claveMaestra">Clave de recuperación</label>
+            <input id="claveMaestra" type="password" class="form-control" formControlName="clave"
+                   autocomplete="off" [class.is-invalid]="invalido('admin', 'clave')">
+            <div class="invalid-feedback">Ingresá la clave maestra del servidor</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="claveNuevaAdmin">Contraseña nueva</label>
+            <input id="claveNuevaAdmin" type="password" class="form-control" formControlName="contrasenaNueva"
+                   autocomplete="new-password" placeholder="Mínimo 8 caracteres"
+                   [class.is-invalid]="invalido('admin', 'contrasenaNueva')">
+            <div class="invalid-feedback">Mínimo 8 caracteres</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="repetirAdmin">Repetir contraseña</label>
+            <input id="repetirAdmin" type="password" class="form-control" formControlName="repetir"
+                   autocomplete="new-password" [class.is-invalid]="invalido('admin', 'repetir')">
+            <div class="invalid-feedback">Repetí la contraseña nueva</div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100" [disabled]="cargando()">
+            @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Restablecer contraseña
+          </button>
+        </form>
+      }
+
+      <div class="text-center mt-3">
+        <a routerLink="/login" class="small">Volver al inicio de sesión</a>
+      </div>
+    </div>
+  </div>
+</div>

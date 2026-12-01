@@ -1,14 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
-import { Rol, Usuario } from '../../core/models';
+import { CodigoRecuperacion, Rol, Usuario } from '../../core/models';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { mensajeDeError } from '../../core/errores';
 import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-usuarios',
-  imports: [TablaTarjetasDirective, ReactiveFormsModule],
+  imports: [TablaTarjetasDirective, ReactiveFormsModule, DatePipe],
   templateUrl: './usuarios.component.html',
 })
 export class UsuariosComponent implements OnInit {
@@ -18,6 +19,8 @@ export class UsuariosComponent implements OnInit {
   usuarios = signal<Usuario[]>([]);
   editando = signal<Usuario | 'nuevo' | null>(null);
   reseteando = signal<Usuario | null>(null);
+  codigoRecuperacion = signal<{ usuario: Usuario; codigo: CodigoRecuperacion } | null>(null);
+  copiado = signal(false);
   error = signal('');
   errorModal = signal('');
   aviso = signal('');
@@ -106,6 +109,24 @@ export class UsuariosComponent implements OnInit {
       next: () => this.cargar(),
       error: err => this.error.set(mensajeDeError(err)),
     });
+  }
+
+  /** Genera un código de un solo uso para que ese usuario recupere su contraseña. */
+  generarCodigo(u: Usuario): void {
+    this.error.set('');
+    this.usuariosService.generarCodigoRecuperacion(u.id).subscribe({
+      next: codigo => {
+        this.copiado.set(false);
+        this.codigoRecuperacion.set({ usuario: u, codigo });
+      },
+      error: err => this.error.set(mensajeDeError(err)),
+    });
+  }
+
+  copiarCodigo(): void {
+    const c = this.codigoRecuperacion();
+    if (!c || !navigator.clipboard) return;
+    navigator.clipboard.writeText(c.codigo.codigo).then(() => this.copiado.set(true)).catch(() => {});
   }
 
   invalido(campo: 'nombre' | 'rol' | 'contrasena'): boolean {

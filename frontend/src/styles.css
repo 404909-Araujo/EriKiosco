@@ -157,6 +157,12 @@ kbd {
 .text-danger { color: var(--ek-rojo) !important; }
 .text-warning { color: #85692c !important; }
 
+/* pestañas (por ejemplo, en Recuperar contraseña) con el color del tema */
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--ek-acento);
+  --bs-nav-pills-link-active-color: #fff;
+}
+
 /* ---------- componentes de Bootstrap con la paleta ---------- */
 .card {
   --bs-card-bg: var(--ek-superficie);

@@ -10,6 +10,18 @@ Hay dos tipos de usuario:
 - **Administrador:** puede hacer todo, incluso cargar productos, cambiar precios, crear usuarios y ver reportes.
 - **Cajero:** vende, abre y cierra la caja y carga la mercadería que llega.
 
+## Si olvidaste tu contraseña
+
+1. Pedile a la persona administradora que te genere un **código de recuperación**: en **Usuarios**, toca el botón
+   del escudito en tu fila. Te lo va a leer o a dar por escrito: se muestra **una sola vez** y vence en 24 horas.
+   Si el sistema tiene configurado WhatsApp, el código también le llega solo al teléfono del kiosco.
+2. En la pantalla de entrada toca **¿Olvidaste tu contraseña?** → **Tengo un código**, escribí tu usuario, el código
+   y la contraseña nueva (dos veces) → **Cambiar contraseña**.
+3. Si sos la administradora y no podés entrar, usá la pestaña **Soy ADMIN** con la *clave de recuperación* del
+   sistema (la tiene quien instaló el servidor, en `RECUPERACION_CLAVE`).
+
+Sin internet también funciona: el código aparece en la pantalla de Usuarios y se lo puede dictar en persona.
+
 ## El día a día
 
 ### 1. Abrir la caja
