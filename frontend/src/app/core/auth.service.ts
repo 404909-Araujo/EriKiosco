@@ -26,10 +26,25 @@ export class AuthService {
   login(nombre: string, contrasena: string): Observable<LoginResponse> {
     return this.http
       .post<LoginResponse>(`${environment.apiUrl}/usuarios/login`, { nombre, contrasena })
-      .pipe(tap(r => {
-        localStorage.setItem(CLAVE, JSON.stringify(r));
-        this.sesion.set(r);
-      }));
+      .pipe(tap(r => this.iniciarSesion(r)));
+  }
+
+  /** Si la base está vacía, la pantalla de login tiene que ofrecer crear el primer ADMIN. */
+  requiereAdminInicial(): Observable<{ requiereAdmin: boolean }> {
+    return this.http.get<{ requiereAdmin: boolean }>(`${environment.apiUrl}/usuarios/primer-admin`);
+  }
+
+  /** Crea el primer ADMIN (solo con la base vacía) y deja la sesión iniciada. */
+  crearAdminInicial(nombre: string, contrasena: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${environment.apiUrl}/usuarios/primer-admin`, { nombre, contrasena })
+      .pipe(tap(r => this.iniciarSesion(r)));
+  }
+
+  /** Guarda una sesión que ya vino del servidor (por ejemplo, al crear el primer ADMIN). */
+  iniciarSesion(r: LoginResponse): void {
+    localStorage.setItem(CLAVE, JSON.stringify(r));
+    this.sesion.set(r);
   }
 
   logout(): void {

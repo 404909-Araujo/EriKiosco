@@ -28,21 +28,26 @@ Los precios cambian seguido: confirmarlos en la página de cada proveedor antes 
    |---|---|
    | `DB_URL` | `jdbc:postgresql://HOST:PUERTO/BASE` (armarla con los datos que muestra la base de Railway; ojo: tiene que empezar con `jdbc:`) |
    | `DB_USER` / `DB_PASSWORD` | usuario y contraseña de esa base |
-   | `JWT_SECRET` | una clave nueva (ver abajo). Si se cambia, todos tienen que volver a iniciar sesión |
-   | `ADMIN_NOMBRE` / `ADMIN_CONTRASENA` | tu usuario de soporte; se crea solo la primera vez, con la base vacía |
+   | `JWT_SECRET` | opcional pero recomendado en la nube (ver abajo): si no se define se genera sola, y al republicar se cierran las sesiones |
+   | `ADMIN_NOMBRE` / `ADMIN_CONTRASENA` | opcional; si no están, el primer ADMIN se crea desde la pantalla de entrada |
 
    `SPRING_PROFILES_ACTIVE=prod` y el puerto (`PORT`) ya vienen resueltos en la imagen.
 5. **Settings → Networking → Generate Domain**: da una dirección `https://algo.up.railway.app` (se puede poner un
    dominio propio después).
-6. Entrar con el usuario de soporte → *Usuarios* → crear el ADMIN de ella y los cajeros → *Mi cuenta* → configurar el
-   ticket con el nombre del kiosco.
+6. Abrir la dirección: si la base está vacía pide **crear el administrador** (usuario y contraseña); si no, entrar
+   con el usuario de soporte. Después, en *Usuarios*, crear el ADMIN de ella y los cajeros, y en *Mi cuenta*
+   configurar el ticket con el nombre del kiosco.
 7. En la Chromebook: abrir la dirección en Chrome → menú ⋮ → **Instalar EriKiosco**.
 
-**Generar la clave JWT** (PowerShell):
+**Generar la clave JWT** (PowerShell), solo si querés fijarla:
 
 ```powershell
 $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
+
+Si preferís no definirla, la app genera una sola vez y la guarda en `logs/jwt-secret.txt` dentro del contenedor.
+Como en la nube ese archivo se pierde al republicar, conviene fijar `JWT_SECRET`: así las sesiones siguen valiendo.
+En el servidor propio alcanza con guardar la carpeta `logs/` en un volumen.
 
 ## Actualizar
 

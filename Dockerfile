@@ -1,7 +1,8 @@
 # Imagen de EriKiosco para la nube: la app web (Angular) y la API (Spring Boot) en un solo contenedor.
 #   docker build -t erikiosco .
-# La configuración va por variables de entorno (ver application-prod.properties): DB_URL, DB_USER, DB_PASSWORD,
-# JWT_SECRET y, la primera vez, ADMIN_NOMBRE / ADMIN_CONTRASENA.
+# La configuración va por variables de entorno (ver application-prod.properties): DB_URL, DB_USER, DB_PASSWORD
+# y, opcionalmente, JWT_SECRET. Si falta, se genera sola en logs/jwt-secret.txt. El primer ADMIN se crea
+# desde la pantalla de entrada (o con ADMIN_NOMBRE / ADMIN_CONTRASENA).
 
 # 1) Aplicación web
 FROM node:22-alpine AS web

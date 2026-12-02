@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.CambioContrasenaDto;
 import org.example.erikiosco.DTO.CodigoRecuperacionDto;
+import org.example.erikiosco.DTO.EstadoInicialDto;
+import org.example.erikiosco.DTO.PrimerAdminDto;
 import org.example.erikiosco.DTO.RecuperacionAdminDto;
 import org.example.erikiosco.DTO.RecuperacionDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
@@ -93,6 +95,25 @@ public class UsuariosController {
         }
     }
 
+    /**
+     * Público. Dice si la base está vacía y hay que crear el primer ADMIN. Lo consulta la pantalla
+     * de login para mostrar el formulario de primer uso en vez del login.
+     */
+    @GetMapping("/primer-admin")
+    public EstadoInicialDto estadoInicial() {
+        return new EstadoInicialDto(usuariosService.requiereAdminInicial());
+    }
+
+    /**
+     * Público. Crea el primer ADMIN y deja la sesión iniciada. Solo funciona si todavía no hay
+     * ningún usuario: una vez creado, responde 409.
+     */
+    @PostMapping("/primer-admin")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UsuarioLoginResponseDto crearAdminInicial(@Valid @RequestBody PrimerAdminDto dto) {
+        return usuariosService.crearAdminInicial(dto);
+    }
+
     // --- desde acá, solo ADMIN (ver SecurityConfig) ---
 
     @PostMapping
@@ -100,7 +121,6 @@ public class UsuariosController {
     public UsuariosDto registrar(@Valid @RequestBody UsuarioRegistroDto usuariosDto) {
         return usuariosService.create(usuariosDto);
     }
-
     @GetMapping
     public List<UsuariosDto> listar() {
         return usuariosService.findAll();

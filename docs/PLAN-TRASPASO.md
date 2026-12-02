@@ -31,17 +31,12 @@ y con lo que ya quedó hecho.
 | A5 | **Aviso de "sin internet"** visible | En la nube, si se corta internet no se puede vender: hay que decirlo claro y no dejar que falle en silencio | ✅ franja roja |
 | A6 | **Versión a la vista** | Para saber qué está corriendo cuando pide soporte | ✅ `GET /estado/version` en *Ayuda* |
 
-## Fase B — primer arranque sin tocar archivos
+## Fase B — primer arranque sin tocar archivos (hecho)
 
-Hoy el servidor necesita `JWT_SECRET`, `DB_URL`, `DB_USER`, `DB_PASSWORD` y, si la base está vacía,
-`ADMIN_NOMBRE`/`ADMIN_CONTRASENA`. En la nube eso son variables de entorno (una vez, lo hacés vos).
-
-Pendiente si querés que el cliente pueda instalarlo solo:
-
-| # | Qué | Nota |
-|---|---|---|
-| B1 | Asistente web de primer arranque: si no hay usuarios, la app pide crear el ADMIN y el nombre del kiosco | Reemplaza `ADMIN_NOMBRE`/`ADMIN_CONTRASENA` |
-| B2 | Generar el `JWT_SECRET` solo si no está definido | Evita el "no arranca" más común |
+| # | Qué | Nota | Estado |
+|---|---|---|---|
+| B1 | Asistente web de primer arranque: si no hay usuarios, la pantalla de login pide crear el ADMIN | Reemplaza `ADMIN_NOMBRE`/`ADMIN_CONTRASENA` | ✅ `GET/POST /usuarios/primer-admin` |
+| B2 | Generar el `JWT_SECRET` solo si no está definido | Se guarda en `logs/jwt-secret.txt` y se reutiliza al reiniciar | ✅ `SecretoJwt` |
 
 ## Fase C — lo que no se puede resolver desde el código
 

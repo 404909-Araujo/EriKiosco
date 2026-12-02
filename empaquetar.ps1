@@ -25,7 +25,10 @@ try {
 Write-Host '3/3 Armando la carpeta instalacion\ ...'
 $destino = "$raiz\instalacion"
 New-Item -ItemType Directory -Force $destino | Out-Null
-Copy-Item "$raiz\target\EriKiosco-0.0.1-SNAPSHOT.jar" "$destino\EriKiosco.jar" -Force
+# El nombre del jar lleva la versión (EriKiosco-0.9.0.jar): se toma el último que haya en target\.
+$jar = Get-ChildItem "$raiz\target\EriKiosco-*.jar" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $jar) { throw 'No se encontró el .jar en target\' }
+Copy-Item $jar.FullName "$destino\EriKiosco.jar" -Force
 @'
 @echo off
 rem Inicia EriKiosco. Dejar esta ventana abierta mientras se usa el sistema.

@@ -3,35 +3,78 @@
     <div class="card-body p-4">
       <div class="text-center mb-2"><span class="marca-logo" aria-hidden="true">EK</span></div>
       <h1 class="h3 text-center mb-1">EriKiosco</h1>
-      <p class="text-center text-muted mb-4">Iniciá sesión para continuar</p>
 
-      <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
-        <div class="mb-3">
-          <label class="form-label" for="nombre">Usuario</label>
-          <input id="nombre" class="form-control" formControlName="nombre" autocomplete="username" autofocus
-                 [class.is-invalid]="form.controls.nombre.touched && form.controls.nombre.invalid">
-          <div class="invalid-feedback">Ingresá tu usuario</div>
+      @if (verificando()) {
+        <p class="text-center text-muted mb-0">
+          <span class="spinner-border spinner-border-sm me-1"></span> Preparando…
+        </p>
+      } @else if (requiereAdmin()) {
+        <p class="text-center text-muted mb-4">Primer uso: creá el administrador del kiosco</p>
+
+        <form [formGroup]="formAdmin" (ngSubmit)="crearAdmin()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="adminNombre">Usuario</label>
+            <input id="adminNombre" class="form-control" formControlName="nombre" autocomplete="username" autofocus
+                   [class.is-invalid]="formAdmin.controls.nombre.touched && formAdmin.controls.nombre.invalid">
+            <div class="invalid-feedback">Ingresá un usuario de hasta 60 caracteres</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="adminContrasena">Contraseña</label>
+            <input id="adminContrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="new-password"
+                   [class.is-invalid]="formAdmin.controls.contrasena.touched && formAdmin.controls.contrasena.invalid">
+            <div class="invalid-feedback">Mínimo 8 caracteres</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="adminRepetida">Repetir contraseña</label>
+            <input id="adminRepetida" type="password" class="form-control" formControlName="repetida" autocomplete="new-password"
+                   [class.is-invalid]="formAdmin.controls.repetida.touched && (formAdmin.controls.repetida.invalid || formAdmin.hasError('noCoinciden'))">
+            <div class="invalid-feedback">Las contraseñas no coinciden</div>
+          </div>
+
+          @if (error()) {
+            <div class="alert alert-danger py-2">{{ error() }}</div>
+          }
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="cargando()">
+            @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Crear administrador
+          </button>
+        </form>
+
+        <p class="text-muted small text-center mt-3 mb-0">
+          Después vas a poder cargar productos, abrir la caja y agregar cajeros.
+        </p>
+      } @else {
+        <p class="text-center text-muted mb-4">Iniciá sesión para continuar</p>
+
+        <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="nombre">Usuario</label>
+            <input id="nombre" class="form-control" formControlName="nombre" autocomplete="username" autofocus
+                   [class.is-invalid]="form.controls.nombre.touched && form.controls.nombre.invalid">
+            <div class="invalid-feedback">Ingresá tu usuario</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="contrasena">Contraseña</label>
+            <input id="contrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="current-password"
+                   [class.is-invalid]="form.controls.contrasena.touched && form.controls.contrasena.invalid">
+            <div class="invalid-feedback">Ingresá tu contraseña</div>
+          </div>
+
+          @if (error()) {
+            <div class="alert alert-danger py-2">{{ error() }}</div>
+          }
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="cargando()">
+            @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Ingresar
+          </button>
+        </form>
+
+        <div class="text-center mt-3">
+          <a routerLink="/recuperar" class="small">¿Olvidaste tu contraseña?</a>
         </div>
-        <div class="mb-3">
-          <label class="form-label" for="contrasena">Contraseña</label>
-          <input id="contrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="current-password"
-                 [class.is-invalid]="form.controls.contrasena.touched && form.controls.contrasena.invalid">
-          <div class="invalid-feedback">Ingresá tu contraseña</div>
-        </div>
-
-        @if (error()) {
-          <div class="alert alert-danger py-2">{{ error() }}</div>
-        }
-
-        <button type="submit" class="btn btn-primary w-100" [disabled]="cargando()">
-          @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-          Ingresar
-        </button>
-      </form>
-
-      <div class="text-center mt-3">
-        <a routerLink="/recuperar" class="small">¿Olvidaste tu contraseña?</a>
-      </div>
+      }
     </div>
   </div>
 </div>

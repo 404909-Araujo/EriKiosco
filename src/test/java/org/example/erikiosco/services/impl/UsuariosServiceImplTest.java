@@ -144,6 +144,58 @@ class UsuariosServiceImplTest {
         assertTrue(encoder.matches("secreta1", usuario.getContrasena()));
     }
 
+    @Test
+    void requiereAdminInicial_soloConLaBaseVacia() {
+        when(repo.count()).thenReturn(0L);
+        assertTrue(service.requiereAdminInicial());
+
+        when(repo.count()).thenReturn(2L);
+        assertFalse(service.requiereAdminInicial());
+    }
+
+    @Test
+    void crearAdminInicial_creaUnAdminYDevuelveLaSesion() {
+        when(repo.count()).thenReturn(0L);
+        when(repo.existsByNombre("duenio")).thenReturn(false);
+
+        var sesion = service.crearAdminInicial(primerAdmin("  duenio  ", "claveSegura1"));
+
+        assertEquals("duenio", sesion.getNombre());
+        assertEquals(Rol.ADMIN, sesion.getRol());
+        assertEquals("token-de-prueba", sesion.getToken());
+        var guardado = org.mockito.ArgumentCaptor.forClass(UsuariosEntity.class);
+        verify(repo).save(guardado.capture());
+        assertEquals("duenio", guardado.getValue().getNombre());
+        assertEquals(Rol.ADMIN, guardado.getValue().getRol());
+        assertTrue(guardado.getValue().getActivo());
+        assertTrue(encoder.matches("claveSegura1", guardado.getValue().getContrasena()));
+    }
+
+    @Test
+    void crearAdminInicial_fallaSiYaHayUsuarios() {
+        when(repo.count()).thenReturn(1L);
+
+        assertThrows(BusinessException.class,
+                () -> service.crearAdminInicial(primerAdmin("duenio", "claveSegura1")));
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void crearAdminInicial_fallaSiElNombreYaExiste() {
+        when(repo.count()).thenReturn(0L);
+        when(repo.existsByNombre("duenio")).thenReturn(true);
+
+        assertThrows(BusinessException.class,
+                () -> service.crearAdminInicial(primerAdmin("duenio", "claveSegura1")));
+    }
+
+    private org.example.erikiosco.DTO.PrimerAdminDto primerAdmin(String nombre, String contrasena) {
+        var dto = new org.example.erikiosco.DTO.PrimerAdminDto();
+        dto.setNombre(nombre);
+        dto.setContrasena(contrasena);
+        return dto;
+    }
+
     private RecuperacionDto recuperacion(String nombre, String codigo, String nueva) {
         RecuperacionDto dto = new RecuperacionDto();
         dto.setNombre(nombre);

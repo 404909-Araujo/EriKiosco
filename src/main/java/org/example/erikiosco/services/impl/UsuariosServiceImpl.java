@@ -3,6 +3,7 @@ package org.example.erikiosco.services.impl;
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.CambioContrasenaDto;
 import org.example.erikiosco.DTO.CodigoRecuperacionDto;
+import org.example.erikiosco.DTO.PrimerAdminDto;
 import org.example.erikiosco.DTO.RecuperacionAdminDto;
 import org.example.erikiosco.DTO.RecuperacionDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
@@ -22,6 +23,7 @@ import org.example.erikiosco.services.UsuariosService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.example.erikiosco.services.AuditoriaService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -136,6 +138,42 @@ public class UsuariosServiceImpl implements UsuariosService {
             throw new UnauthorizedException("El usuario está inactivo");
         }
 
+        return respuestaDeLogin(u);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean requiereAdminInicial() {
+        return usuariosRepository.count() == 0;
+    }
+
+    /**
+     * Solo puede usarse con la base vacía. La comprobación y el alta van en la misma transacción
+     * serializable para que dos peticiones simultáneas no creen dos administradores.
+     */
+    @Override
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public synchronized UsuarioLoginResponseDto crearAdminInicial(PrimerAdminDto dto) {
+        if (usuariosRepository.count() > 0) {
+            throw new BusinessException("El sistema ya tiene usuarios. Iniciá sesión.");
+        }
+        String nombre = dto.getNombre().trim();
+        if (usuariosRepository.existsByNombre(nombre)) {
+            throw new BusinessException("Ya existe un usuario llamado " + nombre);
+        }
+
+        UsuariosEntity admin = new UsuariosEntity();
+        admin.setNombre(nombre);
+        admin.setRol(Rol.ADMIN);
+        admin.setActivo(true);
+        admin.setContrasena(passwordEncoder.encode(dto.getContrasena()));
+
+        usuariosRepository.save(admin);
+        auditoria.registrar("CREAR_ADMIN_INICIAL", "Usuario", admin.getId(), admin.getNombre());
+        return respuestaDeLogin(admin);
+    }
+
+    private UsuarioLoginResponseDto respuestaDeLogin(UsuariosEntity u) {
         TokenService.Token token = tokenService.generar(u);
         UsuarioLoginResponseDto response = new UsuarioLoginResponseDto();
         response.setToken(token.valor());

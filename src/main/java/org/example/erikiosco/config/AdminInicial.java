@@ -35,7 +35,7 @@ public class AdminInicial implements ApplicationRunner {
             return;
         }
         if (nombre.isBlank() || contrasena.isBlank()) {
-            log.warn("No hay usuarios en la base. Definí ADMIN_NOMBRE y ADMIN_CONTRASENA para crear el primer ADMIN.");
+            log.info("No hay usuarios en la base: el primer ADMIN se puede crear desde la pantalla de inicio de sesión.");
             return;
         }
         UsuariosEntity admin = new UsuariosEntity();

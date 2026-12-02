@@ -9,7 +9,8 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 1. **Base de datos.** Necesitás SQL Server con una base `EriKiosco` y un usuario con permisos de `db_owner` sobre ella.
    Las tablas las crea y actualiza Flyway solo, al arrancar (scripts en `src/main/resources/db/migration`).
 2. **Configuración.** Copiá `src/main/resources/application-local.properties.example` como
-   `application-local.properties` y completá la conexión y la clave JWT. Ese archivo no se versiona.
+   `application-local.properties` y completá la conexión (la clave JWT es opcional: si falta se genera
+   sola y se guarda en `logs/jwt-secret.txt`). Ese archivo no se versiona.
    También se puede configurar con variables de entorno: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`.
 3. **Arrancar:**
    ```bash
@@ -18,8 +19,8 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 4. **Probar:** abrí <http://localhost:8080/swagger-ui.html>, hacé login en `POST /usuarios/login`,
    copiá el `token` de la respuesta y pegalo en el botón **Authorize**.
 
-> **Base vacía:** si no hay usuarios, nadie puede loguearse. Definí `ADMIN_NOMBRE` y `ADMIN_CONTRASENA`
-> (o `erikiosco.admin-inicial.*` en el archivo local) y al arrancar se crea ese primer ADMIN.
+> **Base vacía:** la pantalla de inicio de sesión pide crear el primer ADMIN (usuario y contraseña) y entra
+> directo. También se puede crear al arrancar con `ADMIN_NOMBRE` y `ADMIN_CONTRASENA`.
 
 ## En la nube
 

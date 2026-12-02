@@ -1,8 +1,15 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { mensajeDeError } from '../../core/errores';
+
+/** La contraseña y su repetición tienen que coincidir. */
+function coinciden(grupo: AbstractControl): ValidationErrors | null {
+  const nueva = grupo.get('contrasena')?.value;
+  const repetida = grupo.get('repetida')?.value;
+  return nueva && repetida && nueva !== repetida ? { noCoinciden: true } : null;
+}
 
 @Component({
   selector: 'app-login',
@@ -17,11 +24,35 @@ export class LoginComponent {
     nombre: ['', Validators.required],
     contrasena: ['', Validators.required],
   });
+
+  /** Solo para el primer arranque: crear el ADMIN cuando la base está vacía. */
+  formAdmin = inject(FormBuilder).nonNullable.group(
+    {
+      nombre: ['', [Validators.required, Validators.maxLength(60)]],
+      contrasena: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      repetida: ['', Validators.required],
+    },
+    { validators: coinciden },
+  );
+
   cargando = signal(false);
+  verificando = signal(true);
+  requiereAdmin = signal(false);
   error = signal('');
 
   constructor() {
-    if (this.auth.logueado()) this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']);
+    if (this.auth.logueado()) {
+      this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']);
+      return;
+    }
+    // Si la consulta falla (por ejemplo, sin internet), se muestra el login normal.
+    this.auth.requiereAdminInicial().subscribe({
+      next: e => {
+        this.requiereAdmin.set(e.requiereAdmin);
+        this.verificando.set(false);
+      },
+      error: () => this.verificando.set(false),
+    });
   }
 
   ingresar(): void {
@@ -34,6 +65,23 @@ export class LoginComponent {
     const { nombre, contrasena } = this.form.getRawValue();
     this.auth.login(nombre, contrasena).subscribe({
       next: () => this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']),
+      error: err => {
+        this.error.set(mensajeDeError(err));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  crearAdmin(): void {
+    if (this.formAdmin.invalid) {
+      this.formAdmin.markAllAsTouched();
+      return;
+    }
+    this.cargando.set(true);
+    this.error.set('');
+    const { nombre, contrasena } = this.formAdmin.getRawValue();
+    this.auth.crearAdminInicial(nombre, contrasena).subscribe({
+      next: () => this.router.navigate(['/inicio']),
       error: err => {
         this.error.set(mensajeDeError(err));
         this.cargando.set(false);

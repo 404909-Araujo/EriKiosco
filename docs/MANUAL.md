@@ -10,6 +10,14 @@ Hay dos tipos de usuario:
 - **Administrador:** puede hacer todo, incluso cargar productos, cambiar precios, crear usuarios y ver reportes.
 - **Cajero:** vende, abre y cierra la caja y carga la mercadería que llega.
 
+### La primera vez
+
+Cuando el sistema está recién instalado y no tiene ningún usuario, la pantalla de entrada muestra
+**“Primer uso: creá el administrador del kiosco”**. Elegí un usuario y una contraseña (mínimo 8 caracteres)
+y tocá **Crear administrador**: entra directo y ya podés cargar proveedores, productos y cajeros.
+
+El nombre del negocio y los datos del ticket se configuran después en **Mi cuenta**.
+
 ## Si olvidaste tu contraseña
 
 1. Pedile a la persona administradora que te genere un **código de recuperación**: en **Usuarios**, toca el botón

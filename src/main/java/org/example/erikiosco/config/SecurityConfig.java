@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.example.erikiosco.security.ErroresDeSeguridad;
 import org.example.erikiosco.security.JwtProperties;
 import org.example.erikiosco.security.RecuperacionProperties;
+import org.example.erikiosco.security.SecretoJwt;
 import org.example.erikiosco.security.TokenService;
 import org.example.erikiosco.security.WhatsappProperties;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,9 +27,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
-import java.util.Base64;
 import java.util.List;
 
 /**
@@ -53,6 +51,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/usuarios/login").permitAll()
+                        // primer arranque: la pantalla de login crea el primer ADMIN si la base está vacía
+                        .requestMatchers("/usuarios/primer-admin").permitAll()
                         // recuperación de contraseña sin sesión (código de un solo uso y clave maestra)
                         .requestMatchers(HttpMethod.POST, "/usuarios/recuperacion", "/usuarios/recuperacion/admin").permitAll()
                         .requestMatchers("/", "/error", "/estado", "/estado/version", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
@@ -82,13 +82,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtEncoder jwtEncoder(JwtProperties props) {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(clave(props)));
+    public JwtEncoder jwtEncoder(SecretoJwt secreto) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(secreto.clave()));
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(JwtProperties props) {
-        return NimbusJwtDecoder.withSecretKey(clave(props)).macAlgorithm(MacAlgorithm.HS256).build();
+    public JwtDecoder jwtDecoder(SecretoJwt secreto) {
+        return NimbusJwtDecoder.withSecretKey(secreto.clave()).macAlgorithm(MacAlgorithm.HS256).build();
     }
 
     /** El rol del token ("rol": "ADMIN") se convierte en la autoridad ROLE_ADMIN. */
@@ -110,16 +110,5 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
-    }
-
-    private static SecretKey clave(JwtProperties props) {
-        if (props.secret() == null || props.secret().isBlank()) {
-            throw new IllegalStateException("Falta erikiosco.jwt.secret: definí JWT_SECRET o ponelo en application-local.properties");
-        }
-        byte[] bytes = Base64.getDecoder().decode(props.secret());
-        if (bytes.length < 32) {
-            throw new IllegalStateException("erikiosco.jwt.secret debe tener al menos 32 bytes (en Base64)");
-        }
-        return new SecretKeySpec(bytes, "HmacSHA256");
     }
 }
