@@ -23,6 +23,7 @@ export class LoginComponent {
   form = inject(FormBuilder).nonNullable.group({
     nombre: ['', Validators.required],
     contrasena: ['', Validators.required],
+    recordarUsuario: [true],
   });
 
   /** Solo para el primer arranque: crear el ADMIN cuando la base está vacía. */
@@ -45,6 +46,11 @@ export class LoginComponent {
       this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']);
       return;
     }
+    // El último usuario que entró en este equipo queda escrito; la contraseña no se guarda.
+    const recordado = this.auth.usuarioRecordado();
+    if (recordado) {
+      this.form.controls.nombre.setValue(recordado);
+    }
     // Si la consulta falla (por ejemplo, sin internet), se muestra el login normal.
     this.auth.requiereAdminInicial().subscribe({
       next: e => {
@@ -64,7 +70,14 @@ export class LoginComponent {
     this.error.set('');
     const { nombre, contrasena } = this.form.getRawValue();
     this.auth.login(nombre, contrasena).subscribe({
-      next: () => this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']),
+      next: () => {
+        if (this.form.controls.recordarUsuario.value) {
+          this.auth.recordarUsuario(nombre);
+        } else {
+          this.auth.olvidarUsuario();
+        }
+        this.router.navigate([this.auth.esAdmin() ? '/inicio' : '/venta']);
+      },
       error: err => {
         this.error.set(mensajeDeError(err));
         this.cargando.set(false);
@@ -81,7 +94,11 @@ export class LoginComponent {
     this.error.set('');
     const { nombre, contrasena } = this.formAdmin.getRawValue();
     this.auth.crearAdminInicial(nombre, contrasena).subscribe({
-      next: () => this.router.navigate(['/inicio']),
+      next: () => {
+        // Deja el nombre listo para el próximo inicio de sesión.
+        this.auth.recordarUsuario(nombre);
+        this.router.navigate(['/inicio']);
+      },
       error: err => {
         this.error.set(mensajeDeError(err));
         this.cargando.set(false);

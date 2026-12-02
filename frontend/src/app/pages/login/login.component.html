@@ -14,19 +14,19 @@
         <form [formGroup]="formAdmin" (ngSubmit)="crearAdmin()" novalidate>
           <div class="mb-3">
             <label class="form-label" for="adminNombre">Usuario</label>
-            <input id="adminNombre" class="form-control" formControlName="nombre" autocomplete="username" autofocus
+            <input id="adminNombre" name="usuario" class="form-control" formControlName="nombre" autocomplete="username" autofocus
                    [class.is-invalid]="formAdmin.controls.nombre.touched && formAdmin.controls.nombre.invalid">
             <div class="invalid-feedback">Ingresá un usuario de hasta 60 caracteres</div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="adminContrasena">Contraseña</label>
-            <input id="adminContrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="new-password"
+            <input id="adminContrasena" name="contrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="new-password"
                    [class.is-invalid]="formAdmin.controls.contrasena.touched && formAdmin.controls.contrasena.invalid">
             <div class="invalid-feedback">Mínimo 8 caracteres</div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="adminRepetida">Repetir contraseña</label>
-            <input id="adminRepetida" type="password" class="form-control" formControlName="repetida" autocomplete="new-password"
+            <input id="adminRepetida" name="repetida" type="password" class="form-control" formControlName="repetida" autocomplete="new-password"
                    [class.is-invalid]="formAdmin.controls.repetida.touched && (formAdmin.controls.repetida.invalid || formAdmin.hasError('noCoinciden'))">
             <div class="invalid-feedback">Las contraseñas no coinciden</div>
           </div>
@@ -47,18 +47,23 @@
       } @else {
         <p class="text-center text-muted mb-4">Iniciá sesión para continuar</p>
 
-        <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+        <form [formGroup]="form" (ngSubmit)="ingresar()" autocomplete="on" novalidate>
           <div class="mb-3">
             <label class="form-label" for="nombre">Usuario</label>
-            <input id="nombre" class="form-control" formControlName="nombre" autocomplete="username" autofocus
+            <input id="nombre" name="usuario" class="form-control" formControlName="nombre" autocomplete="username" autofocus
                    [class.is-invalid]="form.controls.nombre.touched && form.controls.nombre.invalid">
             <div class="invalid-feedback">Ingresá tu usuario</div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="contrasena">Contraseña</label>
-            <input id="contrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="current-password"
+            <input id="contrasena" name="contrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="current-password"
                    [class.is-invalid]="form.controls.contrasena.touched && form.controls.contrasena.invalid">
             <div class="invalid-feedback">Ingresá tu contraseña</div>
+          </div>
+
+          <div class="form-check mb-3">
+            <input id="recordarUsuario" type="checkbox" class="form-check-input" formControlName="recordarUsuario">
+            <label class="form-check-label small" for="recordarUsuario">Recordar mi usuario en este equipo</label>
           </div>
 
           @if (error()) {
@@ -74,6 +79,9 @@
         <div class="text-center mt-3">
           <a routerLink="/recuperar" class="small">¿Olvidaste tu contraseña?</a>
         </div>
+        <p class="text-muted small text-center mt-2 mb-0">
+          ¿No tenés usuario? Pedile a la persona administradora que te cree una cuenta.
+        </p>
       }
     </div>
   </div>

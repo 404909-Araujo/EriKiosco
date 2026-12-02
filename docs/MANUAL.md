@@ -5,6 +5,10 @@
 Tocá el ícono **EriKiosco** (en la Chromebook o en el celular) y entrá con tu usuario y contraseña.
 Si te equivocás 5 veces seguidas, el usuario queda bloqueado 15 minutos.
 
+Si marcás **Recordar mi usuario en este equipo**, la próxima vez el nombre ya aparece escrito. La contraseña no
+se guarda en la app: si querés, Chrome la guarda cuando te ofrece hacerlo. Las cuentas nuevas las crea una persona
+administradora desde **Usuarios**.
+
 Hay dos tipos de usuario:
 
 - **Administrador:** puede hacer todo, incluso cargar productos, cambiar precios, crear usuarios y ver reportes.

@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 import { LoginResponse } from './models';
 
 const CLAVE = 'erikiosco.sesion';
+const CLAVE_USUARIO = 'erikiosco.usuario';
 
 /** Sesión del usuario logueado. El token se guarda en localStorage para sobrevivir a un F5. */
 @Injectable({ providedIn: 'root' })
@@ -51,6 +52,31 @@ export class AuthService {
     localStorage.removeItem(CLAVE);
     this.sesion.set(null);
     this.router.navigate(['/login']);
+  }
+
+  /** Último usuario que inició sesión en este equipo. Solo el nombre: la contraseña nunca se guarda. */
+  usuarioRecordado(): string {
+    try {
+      return localStorage.getItem(CLAVE_USUARIO) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  recordarUsuario(nombre: string): void {
+    try {
+      localStorage.setItem(CLAVE_USUARIO, nombre.trim());
+    } catch {
+      // Si el navegador bloquea el almacenamiento, no se recuerda y listo.
+    }
+  }
+
+  olvidarUsuario(): void {
+    try {
+      localStorage.removeItem(CLAVE_USUARIO);
+    } catch {
+      // idem
+    }
   }
 
   private leerSesionGuardada(): LoginResponse | null {
