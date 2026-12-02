@@ -21,6 +21,10 @@
       </nav>
 
       <div class="lateral__pie">
+        <a class="lateral__link" routerLink="/ayuda" routerLinkActive="active" title="Ayuda" (click)="cerrarMenu()">
+          <i class="bi bi-question-circle" aria-hidden="true"></i>
+          <span class="lateral__texto">Ayuda</span>
+        </a>
         <a class="lateral__link" routerLink="/mi-cuenta" routerLinkActive="active" title="Mi cuenta" (click)="cerrarMenu()">
           <i class="bi bi-person-circle" aria-hidden="true"></i>
           <span class="lateral__texto text-truncate">{{ auth.usuario()?.nombre }}</span>
@@ -39,6 +43,12 @@
     </aside>
 
     <div class="contenido">
+      @if (!conexion.enLinea()) {
+        <div class="alert alert-danger rounded-0 border-0 mb-0 py-2" role="alert">
+          <i class="bi bi-wifi-off"></i> <strong>Sin internet.</strong> No se puede vender hasta que vuelva la conexión.
+          No cierres la caja ni apagues la compu.
+        </div>
+      }
       <header class="barra-movil">
         <button type="button" class="barra-movil__boton" aria-label="Abrir menú" (click)="menuAbierto.set(true)">
           <i class="bi bi-list" aria-hidden="true"></i>

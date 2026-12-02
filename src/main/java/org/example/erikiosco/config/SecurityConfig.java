@@ -55,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/usuarios/login").permitAll()
                         // recuperación de contraseña sin sesión (código de un solo uso y clave maestra)
                         .requestMatchers(HttpMethod.POST, "/usuarios/recuperacion", "/usuarios/recuperacion/admin").permitAll()
-                        .requestMatchers("/", "/error", "/estado", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/", "/error", "/estado", "/estado/version", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // la aplicación web (Angular) cuando la sirve el mismo backend
                         .requestMatchers(HttpMethod.GET, "/index.html", "/*.js", "/*.css", "/*.ico", "/media/**",
                                 "/icons/**", "/manifest.webmanifest", "/ngsw.json").permitAll()
@@ -68,7 +68,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/caja/*/arqueo").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/caja/movimientos/*/anular").hasRole("ADMIN")
                         .requestMatchers("/caja/**").authenticated()
-                        .requestMatchers("/reportes/**", "/auditoria/**", "/backups/**").hasRole("ADMIN")
+                        .requestMatchers("/reportes/**", "/auditoria/**", "/backups/**", "/diagnostico").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/proveedores/**", "/promociones/**").authenticated()
                         .requestMatchers("/productos/**", "/proveedores/**", "/promociones/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

@@ -43,6 +43,13 @@ Hace falta Java 17 o más en esa PC. `GET /estado` responde si el servidor está
 *Mi cuenta* (ADMIN) se ven los últimos y se puede hacer uno en el momento. Se configura con `BACKUP_AUTOMATICO`,
 `BACKUP_CRON` y `BACKUP_CARPETA`. SQL Server no borra los viejos: conviene copiar el último a otro lado cada tanto.
 
+**Respaldo y diagnóstico.** Desde *Mi cuenta* (ADMIN) también se descarga un ZIP con todos los datos en CSV
+(`GET /backups/exportar`, para el contador o para guardar en Drive) y un ZIP de diagnóstico (`GET /diagnostico`)
+con la versión, la configuración sin secretos y las últimas líneas del log. El log se guarda en
+`logs/erikiosco.log`, rota a los 5 MB y conserva 7 archivos (`LOG_ARCHIVO` cambia la ruta).
+
+En la nube, el backup de la base lo hace el proveedor; el respaldo en CSV y el diagnóstico funcionan igual.
+
 ## Roles
 
 | Puede… | CAJERO | ADMIN |
@@ -147,6 +154,7 @@ Todos los errores tienen el mismo formato:
 | Movimientos de caja | `POST /caja/movimientos` · `PATCH /caja/movimientos/{id}/anular` |
 | Auditoría | `GET /auditoria?desde=&hasta=` |
 | Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |
+| Sistema | `GET /estado` · `GET /estado/version` · `GET /diagnostico` (ADMIN) · `GET /backups/disponible` · `GET/POST /backups` (ADMIN) · `GET /backups/exportar` (ADMIN) |
 
 El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.
 

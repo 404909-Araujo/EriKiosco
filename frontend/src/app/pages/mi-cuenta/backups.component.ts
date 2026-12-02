@@ -31,7 +31,6 @@ interface Backup {
           Hacer una copia ahora
         </button>
         @if (aviso()) { <div class="alert alert-success py-2">{{ aviso() }}</div> }
-        @if (error()) { <div class="alert alert-danger py-2">{{ error() }}</div> }
 
         @if (backups().length) {
           <div class="table-responsive">
@@ -52,6 +51,23 @@ interface Backup {
           <p class="text-muted small mb-0">Todavía no hay copias registradas.</p>
         }
         }
+        @if (error()) { <div class="alert alert-danger py-2 mt-2 mb-0">{{ error() }}</div> }
+
+        <hr class="my-3">
+        <h3 class="h6">Descargar una copia</h3>
+        <p class="text-muted small mb-2">
+          El <strong>respaldo en planillas</strong> trae todos los datos en archivos que abre Excel
+          (sirve para el contador o para guardar en Drive). El <strong>diagnóstico</strong> sirve para
+          mandar cuando algo falla: trae la versión, los datos básicos y el registro de errores.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-outline-secondary btn-sm" [disabled]="descargando()" (click)="descargarRespaldo()">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Respaldo en planillas
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" [disabled]="descargando()" (click)="descargarDiagnostico()">
+            <i class="bi bi-clipboard-pulse"></i> Diagnóstico
+          </button>
+        </div>
       </div>
     </div>
   `,
@@ -63,6 +79,7 @@ export class BackupsComponent implements OnInit {
   disponible = signal<boolean | null>(null);
   backups = signal<Backup[]>([]);
   haciendo = signal(false);
+  descargando = signal(false);
   aviso = signal('');
   error = signal('');
 
@@ -88,5 +105,36 @@ export class BackupsComponent implements OnInit {
       next: b => { this.haciendo.set(false); this.aviso.set(`Copia hecha: ${b.archivo}`); this.cargar(); },
       error: err => { this.haciendo.set(false); this.error.set(mensajeDeError(err)); },
     });
+  }
+
+  descargarRespaldo(): void {
+    this.descargar(`${environment.apiUrl}/backups/exportar`, 'erikiosco-respaldo.zip');
+  }
+
+  descargarDiagnostico(): void {
+    this.descargar(`${environment.apiUrl}/diagnostico`, 'erikiosco-diagnostico.zip');
+  }
+
+  /** Pide el archivo y lo guarda con el nombre que manda el servidor (o el que se indica). */
+  private descargar(url: string, nombrePorDefecto: string): void {
+    this.descargando.set(true);
+    this.error.set('');
+    this.http.get(url, { observe: 'response', responseType: 'blob' }).subscribe({
+      next: respuesta => {
+        this.descargando.set(false);
+        const nombre = this.nombreDelArchivo(respuesta.headers.get('Content-Disposition')) ?? nombrePorDefecto;
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(respuesta.body!);
+        enlace.download = nombre;
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+      },
+      error: err => { this.descargando.set(false); this.error.set(mensajeDeError(err)); },
+    });
+  }
+
+  private nombreDelArchivo(cabecera: string | null): string | null {
+    const coincide = cabecera?.match(/filename="?([^";]+)"?/i);
+    return coincide ? coincide[1] : null;
   }
 }

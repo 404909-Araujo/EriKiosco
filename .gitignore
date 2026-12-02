@@ -40,3 +40,6 @@ application-local.properties
 
 ### Scripts locales de mantenimiento ###
 backup.ps1
+
+### Logs de la aplicación (se generan solos) ###
+/logs/

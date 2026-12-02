@@ -27,6 +27,8 @@ FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S kiosco && adduser -S kiosco -G kiosco
 WORKDIR /app
 COPY --from=api /app/erikiosco.jar ./erikiosco.jar
+# El log se escribe en ./logs: la carpeta tiene que existir y ser del usuario sin privilegios.
+RUN mkdir -p /app/logs && chown -R kiosco:kiosco /app/logs
 USER kiosco
 ENV SPRING_PROFILES_ACTIVE=prod \
     TZ=America/Argentina/Buenos_Aires \

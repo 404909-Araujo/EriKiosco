@@ -155,6 +155,12 @@
                     <excludes>
                         <exclude>application-local.properties</exclude>
                     </excludes>
+                    <!-- La versión queda en el MANIFEST para mostrarla en la app y en el diagnóstico. -->
+                    <archive>
+                        <manifest>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+                        </manifest>
+                    </archive>
                 </configuration>
             </plugin>
             <!-- mvn test: solo tests unitarios (no necesitan base de datos) -->

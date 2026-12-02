@@ -1,0 +1,60 @@
+# Plan de traspaso a un cliente
+
+El sistema va a usarlo otra persona, desde una **Chromebook o un celular**. Eso cambia el problema: en esos
+equipos no se instala nada, así que la aplicación va en internet (Docker + PostgreSQL administrado, ver
+[PUBLICAR.md](PUBLICAR.md)) y el cliente solo abre una dirección y la instala como app.
+
+Lo que sigue es lo que falta para que otra persona pueda usarlo sin que estés al lado, ordenado por impacto
+y con lo que ya quedó hecho.
+
+## Lo que ya estaba resuelto
+
+| Tema | Estado |
+|---|---|
+| Un solo programa (backend sirve la web) | ✅ |
+| Nube: Dockerfile, PostgreSQL, guía paso a paso | ✅ `docs/PUBLICAR.md` |
+| Instalar como app en la Chromebook (PWA) | ✅ |
+| Primeros pasos guiados en Inicio (proveedor, productos, caja, venta) | ✅ |
+| Ticket configurable con prueba de impresión | ✅ *Mi cuenta* |
+| Roles, caja, arqueo, promociones, auditoría | ✅ |
+| Recuperar contraseña (código + clave maestra + WhatsApp) | ✅ |
+| Backup automático diario con SQL Server | ✅ (no aplica en la nube: lo hace el proveedor) |
+
+## Fase A — soporte y confianza (hecho)
+
+| # | Qué | Por qué | Estado |
+|---|---|---|---|
+| A1 | **Diagnóstico descargable** (ADMIN): ZIP con versión, conteos, configuración sin secretos y las últimas líneas del log | Cuando algo falla, el cliente te manda un archivo y vos ves qué pasó, sin acceso remoto | ✅ `GET /diagnostico` |
+| A2 | **Log a archivo** con rotación (5 MB × 7) | Sin esto no hay nada que diagnosticar | ✅ `logs/erikiosco.log` |
+| A3 | **Respaldo descargable** (ADMIN): ZIP con un CSV por tabla + instructivo | El respaldo de la base lo hace el proveedor; esto le da al cliente *su* copia, y sirve para el contador | ✅ `GET /backups/exportar` |
+| A4 | **Pantalla de Ayuda** dentro de la app | El manual deja de ser un archivo que nadie encuentra | ✅ menú *Ayuda* |
+| A5 | **Aviso de "sin internet"** visible | En la nube, si se corta internet no se puede vender: hay que decirlo claro y no dejar que falle en silencio | ✅ franja roja |
+| A6 | **Versión a la vista** | Para saber qué está corriendo cuando pide soporte | ✅ `GET /estado/version` en *Ayuda* |
+
+## Fase B — primer arranque sin tocar archivos
+
+Hoy el servidor necesita `JWT_SECRET`, `DB_URL`, `DB_USER`, `DB_PASSWORD` y, si la base está vacía,
+`ADMIN_NOMBRE`/`ADMIN_CONTRASENA`. En la nube eso son variables de entorno (una vez, lo hacés vos).
+
+Pendiente si querés que el cliente pueda instalarlo solo:
+
+| # | Qué | Nota |
+|---|---|---|
+| B1 | Asistente web de primer arranque: si no hay usuarios, la app pide crear el ADMIN y el nombre del kiosco | Reemplaza `ADMIN_NOMBRE`/`ADMIN_CONTRASENA` |
+| B2 | Generar el `JWT_SECRET` solo si no está definido | Evita el "no arranca" más común |
+
+## Fase C — lo que no se puede resolver desde el código
+
+| Tema | Por qué queda afuera |
+|---|---|
+| Restaurar la base desde la app | En PostgreSQL administrado la restauración la hace el proveedor (Railway/Render) con un botón. Hacerlo desde la app es más riesgo que beneficio |
+| Facturación fiscal (ARCA/AFIP) | Es otro desarrollo y una obligación legal aparte. **El sistema no factura** |
+| Impresora térmica | Se configura en la Chromebook (destino de impresión). Queda documentado en la Ayuda |
+| Dominio propio y HTTPS | Se resuelve en el panel del proveedor |
+| Monitoreo de caídas | El proveedor avisa; si querés, se agrega un chequeo externo sobre `/estado` |
+
+## Cómo se prueba
+
+- `mvn test`: unitarios de los servicios nuevos (ZIP, CSV, escaping, columnas sin secretos).
+- `mvn verify`: integración contra la base.
+- En el navegador: descargar el diagnóstico, descargar el respaldo, abrir la Ayuda y cortar la red para ver el aviso.
