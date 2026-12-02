@@ -145,7 +145,7 @@ Todos los errores tienen el mismo formato:
 
 | Recurso | Endpoints |
 |---|---|
-| Usuarios | `POST /usuarios/login` · `POST /usuarios/recuperacion` · `POST /usuarios/recuperacion/admin` · `GET /usuarios/me` · `PUT /usuarios/me/contrasena` · `GET/POST /usuarios` · `GET/PUT /usuarios/{id}` · `PUT /usuarios/{id}/contrasena` · `POST /usuarios/{id}/codigo-recuperacion` · `PATCH /usuarios/{id}/activar\|desactivar` |
+| Usuarios | `POST /usuarios/login` · `GET/POST /usuarios/primer-admin` (público, solo con la base vacía) · `POST /usuarios/recuperacion` · `POST /usuarios/recuperacion/admin` · `GET /usuarios/me` · `PUT /usuarios/me/contrasena` · `GET/POST /usuarios` · `GET/PUT /usuarios/{id}` · `PUT /usuarios/{id}/contrasena` · `POST /usuarios/{id}/codigo-recuperacion` · `PATCH /usuarios/{id}/activar\|desactivar` |
 | Productos | `GET /productos?buscar=&soloActivos=` · `GET /productos/{id}` · `GET /productos/codigo/{codigo}` · `GET /productos/stock-bajo` · `POST /productos` · `PUT /productos/{id}` · `PATCH /productos/{id}/activar\|desactivar` |
 | Promociones | `GET /promociones?soloVigentes=` · `GET /promociones/{id}` · `POST /promociones` · `PUT /promociones/{id}` · `PATCH /promociones/{id}/activar|desactivar` |
 | Proveedores | `GET/POST /proveedores` · `GET/PUT /proveedores/{id}` · `PATCH /proveedores/{id}/activar\|desactivar` |

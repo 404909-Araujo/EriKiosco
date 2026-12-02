@@ -52,4 +52,5 @@ y con lo que ya quedó hecho.
 
 - `mvn test`: unitarios de los servicios nuevos (ZIP, CSV, escaping, columnas sin secretos).
 - `mvn verify`: integración contra la base.
-- En el navegador: descargar el diagnóstico, descargar el respaldo, abrir la Ayuda y cortar la red para ver el aviso.
+- En el navegador: con la base vacía, crear el ADMIN desde la pantalla de entrada; después descargar el diagnóstico,
+  descargar el respaldo, abrir la Ayuda y cortar la red para ver el aviso.
