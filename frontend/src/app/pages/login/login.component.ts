@@ -36,9 +36,21 @@ export class LoginComponent {
     { validators: coinciden },
   );
 
+  /** Pedido de cuenta de cajero: queda pendiente hasta que un ADMIN la active. */
+  formRegistro = inject(FormBuilder).nonNullable.group(
+    {
+      nombre: ['', [Validators.required, Validators.maxLength(60)]],
+      contrasena: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      repetida: ['', Validators.required],
+    },
+    { validators: coinciden },
+  );
+
   cargando = signal(false);
   verificando = signal(true);
   requiereAdmin = signal(false);
+  mostrarRegistro = signal(false);
+  mensaje = signal('');
   error = signal('');
 
   constructor() {
@@ -68,6 +80,7 @@ export class LoginComponent {
     }
     this.cargando.set(true);
     this.error.set('');
+    this.mensaje.set('');
     const { nombre, contrasena } = this.form.getRawValue();
     this.auth.login(nombre, contrasena).subscribe({
       next: () => {
@@ -98,6 +111,42 @@ export class LoginComponent {
         // Deja el nombre listo para el próximo inicio de sesión.
         this.auth.recordarUsuario(nombre);
         this.router.navigate(['/inicio']);
+      },
+      error: err => {
+        this.error.set(mensajeDeError(err));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  abrirRegistro(): void {
+    this.formRegistro.reset();
+    this.error.set('');
+    this.mensaje.set('');
+    this.mostrarRegistro.set(true);
+  }
+
+  volverAlLogin(): void {
+    this.mostrarRegistro.set(false);
+    this.error.set('');
+  }
+
+  solicitarCuenta(): void {
+    if (this.formRegistro.invalid) {
+      this.formRegistro.markAllAsTouched();
+      return;
+    }
+    this.cargando.set(true);
+    this.error.set('');
+    const { nombre, contrasena } = this.formRegistro.getRawValue();
+    this.auth.solicitarCuenta(nombre, contrasena).subscribe({
+      next: r => {
+        this.mostrarRegistro.set(false);
+        this.form.controls.nombre.setValue(nombre.trim());
+        this.form.controls.contrasena.setValue('');
+        this.form.controls.recordarUsuario.setValue(true);
+        this.mensaje.set(r.mensaje);
+        this.cargando.set(false);
       },
       error: err => {
         this.error.set(mensajeDeError(err));

@@ -5,6 +5,12 @@
 
 @if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" (click)="error.set('')"></button></div> }
 @if (aviso()) { <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div> }
+@if (hayInactivos()) {
+  <div class="alert alert-info py-2 small">
+    <i class="bi bi-person-check"></i>
+    Hay cuentas inactivas o pendientes de aprobación. Tocá <strong>Activar</strong> para que esa persona pueda entrar.
+  </div>
+}
 
 <div class="card">
   <div class="card-body">

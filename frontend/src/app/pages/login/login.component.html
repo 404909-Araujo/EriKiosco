@@ -44,8 +44,51 @@
         <p class="text-muted small text-center mt-3 mb-0">
           Después vas a poder cargar productos, abrir la caja y agregar cajeros.
         </p>
+      } @else if (mostrarRegistro()) {
+        <p class="text-center text-muted mb-4">Pedí tu cuenta de cajero</p>
+
+        <form [formGroup]="formRegistro" (ngSubmit)="solicitarCuenta()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="registroNombre">Usuario</label>
+            <input id="registroNombre" name="usuario" class="form-control" formControlName="nombre" autocomplete="username" autofocus
+                   [class.is-invalid]="formRegistro.controls.nombre.touched && formRegistro.controls.nombre.invalid">
+            <div class="invalid-feedback">Ingresá un usuario de hasta 60 caracteres</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="registroContrasena">Contraseña</label>
+            <input id="registroContrasena" name="contrasena" type="password" class="form-control" formControlName="contrasena" autocomplete="new-password"
+                   [class.is-invalid]="formRegistro.controls.contrasena.touched && formRegistro.controls.contrasena.invalid">
+            <div class="invalid-feedback">Mínimo 8 caracteres</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="registroRepetida">Repetir contraseña</label>
+            <input id="registroRepetida" name="repetida" type="password" class="form-control" formControlName="repetida" autocomplete="new-password"
+                   [class.is-invalid]="formRegistro.controls.repetida.touched && (formRegistro.controls.repetida.invalid || formRegistro.hasError('noCoinciden'))">
+            <div class="invalid-feedback">Las contraseñas no coinciden</div>
+          </div>
+
+          @if (error()) {
+            <div class="alert alert-danger py-2">{{ error() }}</div>
+          }
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="cargando()">
+            @if (cargando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+            Pedir cuenta
+          </button>
+        </form>
+
+        <p class="text-muted small text-center mt-3 mb-0">
+          La cuenta queda pendiente hasta que un administrador la active.
+        </p>
+        <div class="text-center mt-2">
+          <button type="button" class="btn btn-link btn-sm p-0" (click)="volverAlLogin()">Volver al inicio de sesión</button>
+        </div>
       } @else {
         <p class="text-center text-muted mb-4">Iniciá sesión para continuar</p>
+
+        @if (mensaje()) {
+          <div class="alert alert-success py-2 small">{{ mensaje() }}</div>
+        }
 
         <form [formGroup]="form" (ngSubmit)="ingresar()" autocomplete="on" novalidate>
           <div class="mb-3">
@@ -80,7 +123,8 @@
           <a routerLink="/recuperar" class="small">¿Olvidaste tu contraseña?</a>
         </div>
         <p class="text-muted small text-center mt-2 mb-0">
-          ¿No tenés usuario? Pedile a la persona administradora que te cree una cuenta.
+          ¿No tenés usuario?
+          <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="abrirRegistro()">Pedí una cuenta</button>
         </p>
       }
     </div>

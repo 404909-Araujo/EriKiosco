@@ -8,6 +8,8 @@ import org.example.erikiosco.DTO.EstadoInicialDto;
 import org.example.erikiosco.DTO.PrimerAdminDto;
 import org.example.erikiosco.DTO.RecuperacionAdminDto;
 import org.example.erikiosco.DTO.RecuperacionDto;
+import org.example.erikiosco.DTO.SolicitudCuentaDto;
+import org.example.erikiosco.DTO.SolicitudCuentaResponseDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
@@ -112,6 +114,16 @@ public class UsuariosController {
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioLoginResponseDto crearAdminInicial(@Valid @RequestBody PrimerAdminDto dto) {
         return usuariosService.crearAdminInicial(dto);
+    }
+
+    /**
+     * Público. Pide una cuenta de cajero desde la pantalla de entrada. Queda inactiva: un ADMIN
+     * tiene que activarla en Usuarios antes de que la persona pueda iniciar sesión.
+     */
+    @PostMapping("/solicitar-cuenta")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SolicitudCuentaResponseDto solicitarCuenta(@Valid @RequestBody SolicitudCuentaDto dto) {
+        return new SolicitudCuentaResponseDto(usuariosService.solicitarCuenta(dto));
     }
 
     // --- desde acá, solo ADMIN (ver SecurityConfig) ---

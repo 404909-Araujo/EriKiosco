@@ -5,6 +5,7 @@ import org.example.erikiosco.DTO.RecuperacionAdminDto;
 import org.example.erikiosco.DTO.RecuperacionDto;
 import org.example.erikiosco.DTO.CodigoRecuperacionDto;
 import org.example.erikiosco.DTO.PrimerAdminDto;
+import org.example.erikiosco.DTO.SolicitudCuentaDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
@@ -25,6 +26,8 @@ public interface UsuariosService {
     boolean requiereAdminInicial();
     /** Sin sesión: crea el primer ADMIN (solo si no hay ningún usuario) y devuelve la sesión iniciada. */
     UsuarioLoginResponseDto crearAdminInicial(PrimerAdminDto dto);
+    /** Sin sesión: pide una cuenta de cajero. Queda inactiva hasta que un ADMIN la active. */
+    String solicitarCuenta(SolicitudCuentaDto dto);
     /** El propio usuario cambia su contraseña: tiene que mandar la actual. */
     void cambiarContrasena(Long id, CambioContrasenaDto dto);
     /** Un ADMIN le pone una contraseña nueva a otro usuario (por ejemplo, si se la olvidó). */

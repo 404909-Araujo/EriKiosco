@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
@@ -17,6 +17,7 @@ export class UsuariosComponent implements OnInit {
   auth = inject(AuthService);
 
   usuarios = signal<Usuario[]>([]);
+  hayInactivos = computed(() => this.usuarios().some(u => !u.activo));
   editando = signal<Usuario | 'nuevo' | null>(null);
   reseteando = signal<Usuario | null>(null);
   codigoRecuperacion = signal<{ usuario: Usuario; codigo: CodigoRecuperacion } | null>(null);

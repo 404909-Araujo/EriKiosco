@@ -42,6 +42,14 @@ export class AuthService {
       .pipe(tap(r => this.iniciarSesion(r)));
   }
 
+  /** Pide una cuenta de cajero; queda inactiva hasta que un ADMIN la active. */
+  solicitarCuenta(nombre: string, contrasena: string): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(`${environment.apiUrl}/usuarios/solicitar-cuenta`, {
+      nombre,
+      contrasena,
+    });
+  }
+
   /** Guarda una sesión que ya vino del servidor (por ejemplo, al crear el primer ADMIN). */
   iniciarSesion(r: LoginResponse): void {
     localStorage.setItem(CLAVE, JSON.stringify(r));

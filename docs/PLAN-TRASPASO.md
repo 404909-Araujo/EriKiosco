@@ -37,6 +37,7 @@ y con lo que ya quedó hecho.
 |---|---|---|---|
 | B1 | Asistente web de primer arranque: si no hay usuarios, la pantalla de login pide crear el ADMIN | Reemplaza `ADMIN_NOMBRE`/`ADMIN_CONTRASENA` | ✅ `GET/POST /usuarios/primer-admin` |
 | B2 | Generar el `JWT_SECRET` solo si no está definido | Se guarda en `logs/jwt-secret.txt` y se reutiliza al reiniciar | ✅ `SecretoJwt` |
+| B3 | Pedido de cuenta de cajero desde el login, con aprobación del ADMIN | Queda inactiva hasta que un ADMIN la activa en *Usuarios* | ✅ `POST /usuarios/solicitar-cuenta` |
 
 ## Fase C — lo que no se puede resolver desde el código
 

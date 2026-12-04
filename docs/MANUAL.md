@@ -6,8 +6,7 @@ Tocá el ícono **EriKiosco** (en la Chromebook o en el celular) y entrá con tu
 Si te equivocás 5 veces seguidas, el usuario queda bloqueado 15 minutos.
 
 Si marcás **Recordar mi usuario en este equipo**, la próxima vez el nombre ya aparece escrito. La contraseña no
-se guarda en la app: si querés, Chrome la guarda cuando te ofrece hacerlo. Las cuentas nuevas las crea una persona
-administradora desde **Usuarios**.
+se guarda en la app: si querés, Chrome la guarda cuando te ofrece hacerlo.
 
 Hay dos tipos de usuario:
 
@@ -21,6 +20,12 @@ Cuando el sistema está recién instalado y no tiene ningún usuario, la pantall
 y tocá **Crear administrador**: entra directo y ya podés cargar proveedores, productos y cajeros.
 
 El nombre del negocio y los datos del ticket se configuran después en **Mi cuenta**.
+
+### Si no tenés usuario
+
+En la pantalla de entrada tocá **¿No tenés usuario? Pedí una cuenta**. Elegí un usuario y una contraseña (mínimo 8
+caracteres) y tocá **Pedir cuenta**. Queda **pendiente**: un administrador tiene que activarla desde **Usuarios**
+para que puedas entrar.
 
 ## Si olvidaste tu contraseña
 
@@ -71,7 +76,7 @@ Si te olvidaste de algo, el administrador puede corregir el contado después des
 - **Ventas:** las ventas de cada día; desde ahí se **anula** una venta mal hecha (el stock vuelve).
 - **Reportes:** cuánto se vendió, cuánto se ganó y qué es lo que más sale.
 - **Usuarios:** crear usuarios para quien atienda, elegir si son administradores o cajeros, cambiarles la
-  contraseña o desactivarlos.
+  contraseña, activar las cuentas pendientes (aparecen como **Inactivo**) o desactivarlos.
 - **Auditoría:** quién anuló, corrigió o cambió precios, y cuándo.
 - **Mi cuenta:** cambiar tu contraseña y configurar el ticket (nombre del kiosco).
 

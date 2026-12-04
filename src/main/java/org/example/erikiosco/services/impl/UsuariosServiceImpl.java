@@ -6,6 +6,7 @@ import org.example.erikiosco.DTO.CodigoRecuperacionDto;
 import org.example.erikiosco.DTO.PrimerAdminDto;
 import org.example.erikiosco.DTO.RecuperacionAdminDto;
 import org.example.erikiosco.DTO.RecuperacionDto;
+import org.example.erikiosco.DTO.SolicitudCuentaDto;
 import org.example.erikiosco.DTO.UsuarioLoginDto;
 import org.example.erikiosco.DTO.UsuarioLoginResponseDto;
 import org.example.erikiosco.DTO.UsuarioRegistroDto;
@@ -48,6 +49,9 @@ public class UsuariosServiceImpl implements UsuariosService {
     private static final Duration VIGENCIA_CODIGO = Duration.ofHours(24);
     private static final String CODIGO_INVALIDO = "Usuario o código incorrectos";
     private static final SecureRandom AZAR = new SecureRandom();
+
+    // Tope de cuentas sin activar: evita que alguien llene la base de solicitudes.
+    private static final int MAX_SOLICITUDES_PENDIENTES = 20;
 
     private final UsuariosRepository usuariosRepository;
     private final UsuariosMapper usuariosMapper;
@@ -171,6 +175,35 @@ public class UsuariosServiceImpl implements UsuariosService {
         usuariosRepository.save(admin);
         auditoria.registrar("CREAR_ADMIN_INICIAL", "Usuario", admin.getId(), admin.getNombre());
         return respuestaDeLogin(admin);
+    }
+
+    /**
+     * Sin sesión: cualquiera puede pedir una cuenta de cajero, pero queda inactiva. El ADMIN la
+     * revisa y la activa desde Usuarios. No se puede usar antes de que exista un ADMIN.
+     */
+    @Override
+    @Transactional
+    public synchronized String solicitarCuenta(SolicitudCuentaDto dto) {
+        if (usuariosRepository.count() == 0) {
+            throw new BusinessException("El sistema todavía no tiene administrador. Creá el primero desde la pantalla de entrada.");
+        }
+        String nombre = dto.getNombre().trim();
+        if (usuariosRepository.existsByNombre(nombre)) {
+            throw new BusinessException("Ya existe un usuario llamado " + nombre);
+        }
+        if (usuariosRepository.countByActivoFalse() >= MAX_SOLICITUDES_PENDIENTES) {
+            throw new BusinessException("Hay demasiadas cuentas pendientes. Pedile a un ADMIN que revise Usuarios.");
+        }
+
+        UsuariosEntity user = new UsuariosEntity();
+        user.setNombre(nombre);
+        user.setRol(Rol.CAJERO);
+        user.setActivo(false);
+        user.setContrasena(passwordEncoder.encode(dto.getContrasena()));
+
+        usuariosRepository.save(user);
+        auditoria.registrar("SOLICITAR_CUENTA", "Usuario", user.getId(), user.getNombre());
+        return "Tu cuenta quedó creada. Un administrador tiene que activarla antes de que puedas entrar.";
     }
 
     private UsuarioLoginResponseDto respuestaDeLogin(UsuariosEntity u) {

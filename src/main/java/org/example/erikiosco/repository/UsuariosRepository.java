@@ -14,5 +14,6 @@ public interface UsuariosRepository extends JpaRepository<UsuariosEntity, Long> 
     boolean existsByNombre(String nombre);
     List<UsuariosEntity> findByRol(Rol rol);
     long countByRolAndActivoTrue(Rol rol);
+    long countByActivoFalse();
     List<UsuariosEntity> findByActivoTrue();
 }

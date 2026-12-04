@@ -53,6 +53,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/usuarios/login").permitAll()
                         // primer arranque: la pantalla de login crea el primer ADMIN si la base está vacía
                         .requestMatchers("/usuarios/primer-admin").permitAll()
+                        // pedir una cuenta de cajero: queda inactiva hasta que un ADMIN la active
+                        .requestMatchers(HttpMethod.POST, "/usuarios/solicitar-cuenta").permitAll()
                         // recuperación de contraseña sin sesión (código de un solo uso y clave maestra)
                         .requestMatchers(HttpMethod.POST, "/usuarios/recuperacion", "/usuarios/recuperacion/admin").permitAll()
                         .requestMatchers("/", "/error", "/estado", "/estado/version", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()

@@ -189,6 +189,60 @@ class UsuariosServiceImplTest {
                 () -> service.crearAdminInicial(primerAdmin("duenio", "claveSegura1")));
     }
 
+    @Test
+    void solicitarCuenta_creaUnCajeroInactivo() {
+        when(repo.count()).thenReturn(2L);
+        when(repo.existsByNombre("cajera")).thenReturn(false);
+        when(repo.countByActivoFalse()).thenReturn(0L);
+
+        String mensaje = service.solicitarCuenta(solicitud("  cajera  ", "claveSegura1"));
+
+        assertTrue(mensaje.toLowerCase().contains("administrador"));
+        var guardado = org.mockito.ArgumentCaptor.forClass(UsuariosEntity.class);
+        verify(repo).save(guardado.capture());
+        assertEquals("cajera", guardado.getValue().getNombre());
+        assertEquals(Rol.CAJERO, guardado.getValue().getRol());
+        assertFalse(guardado.getValue().getActivo());
+        assertTrue(encoder.matches("claveSegura1", guardado.getValue().getContrasena()));
+    }
+
+    @Test
+    void solicitarCuenta_fallaSiTodaviaNoHayAdministrador() {
+        when(repo.count()).thenReturn(0L);
+
+        assertThrows(BusinessException.class,
+                () -> service.solicitarCuenta(solicitud("cajera", "claveSegura1")));
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void solicitarCuenta_fallaSiElNombreYaExiste() {
+        when(repo.count()).thenReturn(2L);
+        when(repo.existsByNombre("cajera")).thenReturn(true);
+
+        assertThrows(BusinessException.class,
+                () -> service.solicitarCuenta(solicitud("cajera", "claveSegura1")));
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void solicitarCuenta_fallaSiHayDemasiadasPendientes() {
+        when(repo.count()).thenReturn(2L);
+        when(repo.existsByNombre("cajera")).thenReturn(false);
+        when(repo.countByActivoFalse()).thenReturn(20L);
+
+        assertThrows(BusinessException.class,
+                () -> service.solicitarCuenta(solicitud("cajera", "claveSegura1")));
+        verify(repo, never()).save(any());
+    }
+
+    private org.example.erikiosco.DTO.SolicitudCuentaDto solicitud(String nombre, String contrasena) {
+        var dto = new org.example.erikiosco.DTO.SolicitudCuentaDto();
+        dto.setNombre(nombre);
+        dto.setContrasena(contrasena);
+        return dto;
+    }
+
     private org.example.erikiosco.DTO.PrimerAdminDto primerAdmin(String nombre, String contrasena) {
         var dto = new org.example.erikiosco.DTO.PrimerAdminDto();
         dto.setNombre(nombre);
