@@ -41,6 +41,15 @@ class FlujoKioscoIT {
     // ---------- autenticación ----------
 
     @Test
+    @Order(0)
+    void estadoDelSistema_okSinToken() throws Exception {
+        mvc.perform(get("/estado"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ok"))
+                .andExpect(jsonPath("$.baseDeDatos").value("ok"));
+    }
+
+    @Test
     @Order(1)
     void sinTokenNoSePuedeUsarLaApi() throws Exception {
         mvc.perform(get("/productos"))

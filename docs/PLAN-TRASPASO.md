@@ -30,6 +30,7 @@ y con lo que ya quedó hecho.
 | A4 | **Pantalla de Ayuda** dentro de la app | El manual deja de ser un archivo que nadie encuentra | ✅ menú *Ayuda* |
 | A5 | **Aviso de "sin internet"** visible | En la nube, si se corta internet no se puede vender: hay que decirlo claro y no dejar que falle en silencio | ✅ franja roja |
 | A6 | **Versión a la vista** | Para saber qué está corriendo cuando pide soporte | ✅ `GET /estado/version` en *Ayuda* |
+| A7 | **Monitoreo de caídas**: `/estado` prueba servidor y base (200/503) y guía para un chequeo externo gratis | Enterarse antes que el cliente si el sistema se cae | ✅ `GET /estado` + `docs/MONITOREO.md` |
 
 ## Fase B — primer arranque sin tocar archivos (hecho)
 
@@ -47,11 +48,13 @@ y con lo que ya quedó hecho.
 | Facturación fiscal (ARCA/AFIP) | Es otro desarrollo y una obligación legal aparte. **El sistema no factura** |
 | Impresora térmica | Se configura en la Chromebook (destino de impresión). Queda documentado en la Ayuda |
 | Dominio propio y HTTPS | Se resuelve en el panel del proveedor |
-| Monitoreo de caídas | El proveedor avisa; si querés, se agrega un chequeo externo sobre `/estado` |
+
+El **monitoreo de caídas** ya no está acá: el endpoint y la guía quedaron hechos (Fase A, A7). Solo falta crear la
+cuenta externa y cargar la dirección cuando se publique, siguiendo [MONITOREO.md](MONITOREO.md).
 
 ## Cómo se prueba
 
-- `mvn test`: unitarios de los servicios nuevos (ZIP, CSV, escaping, columnas sin secretos).
+- `mvn test`: unitarios de los servicios nuevos (ZIP, CSV, escaping, columnas sin secretos, estado de la base).
 - `mvn verify`: integración contra la base.
 - En el navegador: con la base vacía, crear el ADMIN desde la pantalla de entrada; después descargar el diagnóstico,
   descargar el respaldo, abrir la Ayuda y cortar la red para ver el aviso.

@@ -38,6 +38,8 @@ Los precios cambian seguido: confirmarlos en la página de cada proveedor antes 
    con el usuario de soporte. Después, en *Usuarios*, crear el ADMIN de ella y los cajeros, y en *Mi cuenta*
    configurar el ticket con el nombre del kiosco.
 7. En la Chromebook: abrir la dirección en Chrome → menú ⋮ → **Instalar EriKiosco**.
+8. **Monitoreo (recomendado):** crear un chequeo externo gratis sobre `https://TU-DIRECCION/estado` para que
+   avise por mail o Telegram si el sistema se cae. Pasos: [MONITOREO.md](MONITOREO.md).
 
 **Generar la clave JWT** (PowerShell), solo si querés fijarla:
 
@@ -70,4 +72,5 @@ Queda en <http://localhost:8080> con PostgreSQL (usuario `admin`, contraseña `a
 - **Logs** del servicio en el panel del proveedor.
 - **Se olvidó la contraseña:** entrar con el usuario de soporte → *Usuarios* → cambiar contraseña.
 - **Demasiados intentos fallidos:** el usuario queda bloqueado 15 minutos (protege contra quien prueba contraseñas).
-- `GET /estado` responde si el servidor está levantado.
+- `GET /estado` devuelve `200` si el servidor y la base funcionan, o `503` si la base no responde (ver
+  [MONITOREO.md](MONITOREO.md)).

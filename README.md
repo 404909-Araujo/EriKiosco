@@ -37,7 +37,9 @@ Para el uso diario no hace falta levantar el frontend aparte: el backend sirve t
    contraseña de la base y la clave JWT).
 3. Ejecutar `instalacion\iniciar.bat`: abre <http://localhost:8080> en el navegador.
 
-Hace falta Java 17 o más en esa PC. `GET /estado` responde si el servidor está levantado.
+Hace falta Java 17 o más en esa PC. `GET /estado` responde si el servidor y la base están funcionando
+(`200`) o si la base no responde (`503`); con eso se puede configurar un monitoreo externo
+([docs/MONITOREO.md](docs/MONITOREO.md)).
 
 **Copias de seguridad.** Mientras el sistema está abierto hace un backup completo de la base todos los días a las
 23:30 (`BACKUP DATABASE`, por la misma conexión). El archivo queda en la carpeta de backups de SQL Server; en
@@ -50,6 +52,10 @@ con la versión, la configuración sin secretos y las últimas líneas del log. 
 `logs/erikiosco.log`, rota a los 5 MB y conserva 7 archivos (`LOG_ARCHIVO` cambia la ruta).
 
 En la nube, el backup de la base lo hace el proveedor; el respaldo en CSV y el diagnóstico funcionan igual.
+
+**Monitoreo.** `GET /estado` prueba también la base de datos y responde `200` o `503`. Con eso, un servicio
+externo gratuito (UptimeRobot) avisa por mail o Telegram si el sistema se cae. Pasos y límites:
+[docs/MONITOREO.md](docs/MONITOREO.md).
 
 ## Roles
 
@@ -155,7 +161,7 @@ Todos los errores tienen el mismo formato:
 | Movimientos de caja | `POST /caja/movimientos` · `PATCH /caja/movimientos/{id}/anular` |
 | Auditoría | `GET /auditoria?desde=&hasta=` |
 | Reportes | `GET /reportes/ventas?desde=&hasta=` · `GET /reportes/productos-mas-vendidos?desde=&hasta=&limite=` |
-| Sistema | `GET /estado` · `GET /estado/version` · `GET /diagnostico` (ADMIN) · `GET /backups/disponible` · `GET/POST /backups` (ADMIN) · `GET /backups/exportar` (ADMIN) |
+| Sistema | `GET /estado` (servidor + base; `200`/`503`) · `GET /estado/version` · `GET /diagnostico` (ADMIN) · `GET /backups/disponible` · `GET/POST /backups` (ADMIN) · `GET /backups/exportar` (ADMIN) |
 
 El detalle de cada uno (campos, validaciones y ejemplos) está en Swagger.
 
