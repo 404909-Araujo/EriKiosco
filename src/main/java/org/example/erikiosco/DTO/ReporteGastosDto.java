@@ -21,6 +21,10 @@ public record ReporteGastosDto(
         /** Egresos cargados a mano (retiros, pagos varios), sin contar los pagos de compras. */
         BigDecimal otrosEgresosCaja,
         /** Compras del período + otros egresos de caja. */
-        BigDecimal totalSalidas
+        BigDecimal totalSalidas,
+        /** Mercadería retirada sin venta (consumo propio, rotura, vencimiento), al costo. */
+        long cantidadAjustesStock,
+        /** Valor informativo de esa mercadería. No salió plata de la caja. */
+        BigDecimal valorAjustesStock
 ) {
 }

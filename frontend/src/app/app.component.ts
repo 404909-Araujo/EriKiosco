@@ -29,6 +29,7 @@ const GRUPOS: { titulo: string; opciones: OpcionMenu[] }[] = [
     opciones: [
       { ruta: '/compras', nombre: 'Compras', icono: 'bi-truck' },
       { ruta: '/productos', nombre: 'Productos', icono: 'bi-box-seam', soloAdmin: true },
+      { ruta: '/ajustes-stock', nombre: 'Ajuste de stock', icono: 'bi-box-arrow-down', soloAdmin: true },
       { ruta: '/proveedores', nombre: 'Proveedores', icono: 'bi-building', soloAdmin: true },
     ],
   },

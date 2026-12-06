@@ -6,6 +6,7 @@ import org.example.erikiosco.entity.FormaPagoCompra;
 import org.example.erikiosco.entity.ProveedoresEntity;
 import org.example.erikiosco.entity.TipoMovimiento;
 import org.example.erikiosco.exception.BusinessException;
+import org.example.erikiosco.repository.AjustesStockRepository;
 import org.example.erikiosco.repository.ComprasRepository;
 import org.example.erikiosco.repository.MovimientosCajaRepository;
 import org.example.erikiosco.repository.VentasRepository;
@@ -28,13 +29,15 @@ class ReportesServiceImplTest {
 
     private ComprasRepository comprasRepository;
     private MovimientosCajaRepository movimientosRepository;
+    private AjustesStockRepository ajustesRepository;
     private ReportesServiceImpl service;
 
     @BeforeEach
     void setUp() {
         comprasRepository = mock(ComprasRepository.class);
         movimientosRepository = mock(MovimientosCajaRepository.class);
-        service = new ReportesServiceImpl(mock(VentasRepository.class), comprasRepository, movimientosRepository);
+        ajustesRepository = mock(AjustesStockRepository.class);
+        service = new ReportesServiceImpl(mock(VentasRepository.class), comprasRepository, movimientosRepository, ajustesRepository);
     }
 
     @Test
@@ -57,6 +60,8 @@ class ReportesServiceImplTest {
         assertEquals(new BigDecimal("17000.00"), r.totalSalidas());
         assertEquals(2, r.porProveedor().size());
         assertEquals("Distribuidora Norte", r.porProveedor().get(0).proveedorNombre());
+        assertEquals(0, r.cantidadAjustesStock());
+        assertEquals(new BigDecimal("0.00"), r.valorAjustesStock());
     }
 
     @Test

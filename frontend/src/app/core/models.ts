@@ -171,6 +171,35 @@ export interface Compra {
   items: Detalle[];
 }
 
+/** Por qué se descuenta stock sin una venta. */
+export type MotivoAjusteStock = 'CONSUMO_PROPIO' | 'ROTURA' | 'VENCIMIENTO' | 'OTRO';
+
+export const MOTIVOS_AJUSTE_STOCK: { valor: MotivoAjusteStock; nombre: string; icono: string }[] = [
+  { valor: 'CONSUMO_PROPIO', nombre: 'Consumo propio', icono: 'bi-house-heart' },
+  { valor: 'ROTURA', nombre: 'Rotura o merma', icono: 'bi-tools' },
+  { valor: 'VENCIMIENTO', nombre: 'Vencimiento', icono: 'bi-calendar-x' },
+  { valor: 'OTRO', nombre: 'Otro motivo', icono: 'bi-three-dots' },
+];
+
+export function nombreMotivoAjuste(m: MotivoAjusteStock): string {
+  return MOTIVOS_AJUSTE_STOCK.find(x => x.valor === m)?.nombre ?? m;
+}
+
+/** Mercadería que salió del stock sin venderse. El valor es informativo, al costo. */
+export interface AjusteStock {
+  id: number;
+  fecha: string;
+  productoId: number;
+  productoNombre: string;
+  cantidad: number;
+  motivo: MotivoAjusteStock;
+  detalle: string | null;
+  costoUnitario: number | null;
+  valorTotal: number | null;
+  usuarioNombre: string;
+  activo: boolean;
+}
+
 export interface TotalPorMetodo {
   metodoPago: MetodoPago;
   cantidad: number;
@@ -261,6 +290,10 @@ export interface ReporteGastos {
   otrosEgresosCaja: number;
   /** Compras del período + otros egresos de caja. */
   totalSalidas: number;
+  /** Mercadería retirada sin venta (consumo propio, rotura, vencimiento), al costo. */
+  cantidadAjustesStock: number;
+  /** Valor informativo de esa mercadería. No salió plata de la caja. */
+  valorAjustesStock: number;
 }
 
 /** Formato de error de la API. */

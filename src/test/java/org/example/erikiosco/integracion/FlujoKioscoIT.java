@@ -155,7 +155,7 @@ class FlujoKioscoIT {
         mvc.perform(json(con(tokenAdmin, post("/productos/precios/vista-previa")), porProveedorInexistente)).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
 
         for (String url : List.of("/proveedores", "/ventas", "/compras", "/promociones", "/caja", "/reportes/ventas",
-                "/reportes/gastos", "/reportes/productos-mas-vendidos", "/usuarios", "/auditoria", "/backups", "/backups/disponible")) {
+                "/reportes/gastos", "/reportes/productos-mas-vendidos", "/ajustes-stock", "/usuarios", "/auditoria", "/backups", "/backups/disponible")) {
             mvc.perform(con(tokenAdmin, get(url))).andExpect(status().isOk());
         }
     }
@@ -584,6 +584,50 @@ class FlujoKioscoIT {
 
     private void esperadoEnCaja(double esperado) throws Exception {
         mvc.perform(con(tokenCajero, get("/caja/actual"))).andExpect(jsonPath("$.efectivoEsperado").value(esperado));
+    }
+
+    // ---------- ajuste de stock sin venta ----------
+
+    @Test
+    @Order(95)
+    void consumoPropioDescuentaStockSinTocarLaCaja() throws Exception {
+        long yerbaId = crear(tokenAdmin, "/productos", """
+                {"nombre":"Yerba","categoria":"Almacén","precio":2000,"costo":1200,"stockActual":10,"stockMinimo":1,"idProveedor":%d}"""
+                .formatted(proveedorId));
+
+        String ajuste = """
+                {"productoId":%d,"cantidad":3,"motivo":"CONSUMO_PROPIO","detalle":"para casa"}""".formatted(yerbaId);
+
+        // solo el ADMIN puede descontar stock
+        mvc.perform(json(con(tokenCajero, post("/ajustes-stock")), ajuste)).andExpect(status().isForbidden());
+        // no se puede sacar más de lo que hay
+        mvc.perform(json(con(tokenAdmin, post("/ajustes-stock")), """
+                        {"productoId":%d,"cantidad":11,"motivo":"ROTURA"}""".formatted(yerbaId)))
+                .andExpect(status().isConflict());
+
+        mvc.perform(json(con(tokenAdmin, post("/ajustes-stock")), ajuste))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cantidad").value(3.00))
+                .andExpect(jsonPath("$.costoUnitario").value(1200.00))
+                // valor informativo al costo: 3 × 1200
+                .andExpect(jsonPath("$.valorTotal").value(3600.00))
+                .andExpect(jsonPath("$.usuarioNombre").value(PruebaIntegracion.ADMIN));
+
+        stockDe(yerbaId, 7.00);
+
+        // el reporte de gastos lo muestra como mercadería retirada, aparte de las salidas de caja
+        mvc.perform(con(tokenAdmin, get("/reportes/gastos")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cantidadAjustesStock").value(1))
+                .andExpect(jsonPath("$.valorAjustesStock").value(3600.00));
+
+        // anularlo devuelve la mercadería al stock
+        long ajusteId = ((Number) JsonPath.read(mvc.perform(con(tokenAdmin, get("/ajustes-stock")))
+                .andReturn().getResponse().getContentAsString(), "$[0].id")).longValue();
+        mvc.perform(con(tokenAdmin, patch("/ajustes-stock/" + ajusteId + "/anular")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activo").value(false));
+        stockDe(yerbaId, 10.00);
     }
 
     // ---------- importación de productos desde planilla ----------

@@ -1,0 +1,109 @@
+<h1 class="h3 mb-3"><i class="bi bi-box-arrow-down"></i> Ajuste de stock</h1>
+
+@if (error()) { <div class="alert alert-danger alert-dismissible">{{ error() }}<button class="btn-close" (click)="error.set('')"></button></div> }
+@if (aviso()) { <div class="alert alert-success alert-dismissible">{{ aviso() }}<button class="btn-close" (click)="aviso.set('')"></button></div> }
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2 class="h5">Descontar mercadería sin venta</h2>
+    <p class="text-muted small mb-3">
+      Para consumo propio, rotura o vencimiento. Descuenta stock y guarda el valor al costo como información:
+      <strong>no descuenta plata de la caja</strong> ni cuenta como un gasto nuevo.
+    </p>
+
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label" for="ajusteProducto">Producto</label>
+        <select id="ajusteProducto" class="form-select" [ngModel]="productoId()" (ngModelChange)="elegirProducto($event)">
+          <option [ngValue]="null" disabled>Elegí un producto…</option>
+          @for (p of productosActivos(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nombre }} — stock {{ p.stockActual | number:'1.0-2' }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-md-2">
+        <label class="form-label" for="ajusteCantidad">Cantidad</label>
+        <input id="ajusteCantidad" type="number" class="form-control" min="0" step="any"
+               [ngModel]="cantidad()" (ngModelChange)="cantidad.set($event === '' || $event === null ? null : +$event)">
+      </div>
+      <div class="col-sm-6 col-md-2">
+        <label class="form-label" for="ajusteMotivo">Motivo</label>
+        <select id="ajusteMotivo" class="form-select" [ngModel]="motivo()" (ngModelChange)="motivo.set($event)">
+          @for (m of motivos; track m.valor) { <option [ngValue]="m.valor">{{ m.nombre }}</option> }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="ajusteDetalle">Detalle <small class="text-muted">(opcional)</small></label>
+        <input id="ajusteDetalle" type="text" class="form-control" maxlength="200"
+               [ngModel]="detalle()" (ngModelChange)="detalle.set($event)" placeholder="Ej: para casa">
+      </div>
+    </div>
+
+    @if (productoElegido(); as p) {
+      <div class="small text-muted mt-3">
+        Stock actual: <strong>{{ p.stockActual | number:'1.0-2' }}</strong>
+        @if (p.costo != null) { · costo {{ p.costo | currency }} · valor de lo que se descuenta: <strong>{{ (cantidad() ?? 0) * p.costo | currency }}</strong> }
+        @else { · <span class="text-warning-emphasis">sin costo cargado: el valor no se puede calcular</span> }
+      </div>
+    }
+
+    <div class="d-flex justify-content-end mt-3">
+      <button class="btn btn-primary" [disabled]="guardando() || !valida()" (click)="registrar()">
+        @if (guardando()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        <i class="bi bi-box-arrow-down"></i> Descontar del stock
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h5 mb-0">Ajustes del día</h2>
+      <div class="d-flex align-items-center gap-3">
+        <span class="fw-semibold" title="Valor al costo, informativo">{{ totalDia() | currency }}</span>
+        <input type="date" class="form-control" style="width: auto;" [ngModel]="fecha()" (ngModelChange)="fecha.set($event); cargar()">
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table appTablaTarjetas class="table table-hover align-middle mb-0">
+        <thead><tr><th>#</th><th>Hora</th><th>Producto</th><th>Cantidad</th><th>Motivo</th><th>Detalle</th><th class="text-end">Valor al costo</th><th>Registró</th><th></th></tr></thead>
+        <tbody>
+          @for (a of ajustes(); track a.id) {
+            <tr>
+              <td>{{ a.id }}</td>
+              <td>{{ a.fecha | date:'HH:mm' }}</td>
+              <td>{{ a.productoNombre }}</td>
+              <td>{{ a.cantidad | number:'1.0-2' }}</td>
+              <td><span class="badge text-bg-light border">{{ nombreMotivo(a.motivo) }}</span></td>
+              <td><small class="text-muted">{{ a.detalle || '—' }}</small></td>
+              <td class="monto fw-semibold">
+                @if (a.valorTotal != null) { {{ a.valorTotal | currency }} }
+                @else { <span class="text-muted" title="El producto no tenía costo cargado">—</span> }
+              </td>
+              <td>{{ a.usuarioNombre }}</td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" (click)="anular(a)">Anular</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9"><div class="vacio">
+              <i class="bi bi-box-arrow-down vacio__icono" aria-hidden="true"></i>
+              <p class="vacio__titulo">No hay ajustes ese día</p>
+              <p class="text-muted mb-0">Si se rompió algo o retiraste mercadería para vos, cargalo arriba.</p>
+            </div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (anulando(); as a) {
+  <app-confirmacion titulo="¿Anular el ajuste #{{ a.id }}?" textoConfirmar="Anular ajuste" textoCancelar="No, volver" [peligro]="true"
+                    [procesando]="procesando()" (confirmar)="confirmarAnulacion()" (cancelar)="cerrarConfirmacion()">
+    Se devuelven <strong>{{ a.cantidad | number:'1.0-2' }} × {{ a.productoNombre }}</strong> al stock.
+    La caja no cambia.
+  </app-confirmacion>
+}

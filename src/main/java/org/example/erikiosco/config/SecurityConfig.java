@@ -70,7 +70,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/caja/*/arqueo").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/caja/movimientos/*/anular").hasRole("ADMIN")
                         .requestMatchers("/caja/**").authenticated()
-                        .requestMatchers("/reportes/**", "/auditoria/**", "/backups/**", "/diagnostico").hasRole("ADMIN")
+                        .requestMatchers("/reportes/**", "/auditoria/**", "/backups/**", "/diagnostico", "/ajustes-stock/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/productos/**", "/proveedores/**", "/promociones/**").authenticated()
                         .requestMatchers("/productos/**", "/proveedores/**", "/promociones/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

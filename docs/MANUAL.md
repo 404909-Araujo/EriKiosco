@@ -60,7 +60,8 @@ monto y motivo → **Registrar**. Así el cierre de caja da bien.
 
 ### 4. Cuando llega mercadería
 **Compras** → elegí el proveedor → agregá cada producto con la cantidad y lo que costó → **Registrar compra**.
-El stock y el costo se actualizan solos. Si la pagaste con plata de la caja, marcá **"Pagada con el efectivo de la caja"**.
+El stock y el costo se actualizan solos. En **Forma de pago** elegí **Efectivo de la caja** (descuenta la plata de la caja),
+**Transferencia** u **Otro / a cuenta** (no mueven la caja).
 
 ### 5. Cerrar la caja
 **Caja** → contá la plata → escribila en **Efectivo contado** → **Cerrar caja**. Te dice si sobra o falta.
@@ -72,9 +73,13 @@ Si te olvidaste de algo, el administrador puede corregir el contado después des
 - **Actualizar precios:** sube (o baja) un porcentaje a todos, a una categoría o a un proveedor. Primero muestra cómo
   quedan y recién se guardan cuando confirmás.
 - **Importar:** cargar muchos productos desde una planilla de Excel (guardada como CSV). Hay una plantilla de ejemplo.
-- **Promociones:** combos de productos a un precio especial (por ejemplo, gaseosa + 2 alfajores).
+- **Promociones:** combos de productos a un precio especial (por ejemplo, gaseosa + 2 alfajores). Se les puede poner
+  vencimiento o hacer que terminen cuando se agote el stock.
+- **Ajuste de stock:** para cuando se rompe algo, vence o retirás mercadería para uso propio. Descuenta el stock y
+  guarda el valor al costo como información: **no descuenta plata de la caja**.
 - **Ventas:** las ventas de cada día; desde ahí se **anula** una venta mal hecha (el stock vuelve).
-- **Reportes:** cuánto se vendió, cuánto se ganó y qué es lo que más sale.
+- **Reportes:** cuánto se vendió, cuánto se ganó, cuánto se compró a cada proveedor y cuánta plata salió de la caja.
+  Son dos miradas distintas: la **ganancia** (ventas menos costo de lo vendido) y las **salidas de plata**.
 - **Usuarios:** crear usuarios para quien atienda, elegir si son administradores o cajeros, cambiarles la
   contraseña, activar las cuentas pendientes (aparecen como **Inactivo**) o desactivarlos.
 - **Auditoría:** quién anuló, corrigió o cambió precios, y cuándo.

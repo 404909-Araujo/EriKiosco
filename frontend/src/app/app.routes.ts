@@ -17,6 +17,7 @@ export const routes: Routes = [
   { path: 'inicio', canActivate: [adminGuard], loadComponent: () => import('./pages/inicio/inicio.component').then(m => m.InicioComponent) },
   { path: 'productos', canActivate: [adminGuard], loadComponent: () => import('./pages/productos/productos.component').then(m => m.ProductosComponent) },
   { path: 'proveedores', canActivate: [adminGuard], loadComponent: () => import('./pages/proveedores/proveedores.component').then(m => m.ProveedoresComponent) },
+  { path: 'ajustes-stock', canActivate: [adminGuard], loadComponent: () => import('./pages/ajustes-stock/ajustes-stock.component').then(m => m.AjustesStockComponent) },
   { path: 'usuarios', canActivate: [adminGuard], loadComponent: () => import('./pages/usuarios/usuarios.component').then(m => m.UsuariosComponent) },
   { path: 'reportes', canActivate: [adminGuard], loadComponent: () => import('./pages/reportes/reportes.component').then(m => m.ReportesComponent) },
 

@@ -7,10 +7,12 @@ import org.example.erikiosco.DTO.ReporteVentasDto;
 import org.example.erikiosco.DTO.ResumenCostoDto;
 import org.example.erikiosco.DTO.TotalPorMetodoDto;
 import org.example.erikiosco.DTO.TotalPorProveedorDto;
+import org.example.erikiosco.entity.AjusteStockEntity;
 import org.example.erikiosco.entity.ComprasEntity;
 import org.example.erikiosco.entity.FormaPagoCompra;
 import org.example.erikiosco.entity.TipoMovimiento;
 import org.example.erikiosco.exception.BusinessException;
+import org.example.erikiosco.repository.AjustesStockRepository;
 import org.example.erikiosco.repository.ComprasRepository;
 import org.example.erikiosco.repository.MovimientosCajaRepository;
 import org.example.erikiosco.repository.VentasRepository;
@@ -38,6 +40,7 @@ public class ReportesServiceImpl implements ReportesService {
     private final VentasRepository ventasRepository;
     private final ComprasRepository comprasRepository;
     private final MovimientosCajaRepository movimientosCajaRepository;
+    private final AjustesStockRepository ajustesStockRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -89,9 +92,17 @@ public class ReportesServiceImpl implements ReportesService {
         BigDecimal otrosEgresosCaja = totalEgresosCaja.subtract(comprasConCaja).max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
 
+        // mercadería que salió del stock sin venta: informativa, no es plata que salió de la caja
+        List<AjusteStockEntity> ajustes = ajustesStockRepository.findActivosEntre(inicio, fin);
+        BigDecimal valorAjustes = ajustes.stream()
+                .map(a -> a.getValorTotal() == null ? BigDecimal.ZERO : a.getValorTotal())
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+
         return new ReporteGastosDto(desde, hasta, compras.size(), totalCompras, comprasConCaja, comprasSinCaja,
                 porProveedor(compras), totalEgresosCaja, otrosEgresosCaja,
-                totalCompras.add(otrosEgresosCaja).setScale(2, RoundingMode.HALF_UP));
+                totalCompras.add(otrosEgresosCaja).setScale(2, RoundingMode.HALF_UP),
+                ajustes.size(), valorAjustes);
     }
 
     /** Agrupa las compras por proveedor y las ordena de mayor a menor gasto. */
