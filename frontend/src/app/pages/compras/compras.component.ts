@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
@@ -10,11 +10,18 @@ import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
 import { hoy } from '../../core/fechas';
 import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../core/borrador';
 
 interface RenglonCompra {
   productoId: number | null;
   cantidad: number | null;
   precioUnitario: number | null;
+}
+
+interface BorradorCompra {
+  proveedorId: number | null;
+  pagadaConCaja: boolean;
+  renglones: RenglonCompra[];
 }
 
 @Component({
@@ -37,6 +44,16 @@ export class ComprasComponent implements OnInit {
   proveedorId = signal<number | null>(null);
   renglones = signal<RenglonCompra[]>([this.renglonVacio()]);
   pagadaConCaja = signal(false);
+  /** Si está tildado, el desplegable muestra productos de todos los proveedores. */
+  verTodos = signal(false);
+
+  /** Mientras no se haya restaurado el borrador no se guarda nada (para no pisarlo). */
+  private listo = false;
+
+  /** Cada usuario ve su propio borrador en este equipo. */
+  private get clave(): string {
+    return `compras-${this.auth.usuario()?.id ?? 'anon'}`;
+  }
 
   guardando = signal(false);
   error = signal('');
@@ -51,9 +68,42 @@ export class ComprasComponent implements OnInit {
   valida = computed(() => this.proveedorId() != null && this.renglones().length > 0
     && this.renglones().every(r => r.productoId != null && (r.cantidad ?? 0) > 0 && (r.precioUnitario ?? -1) >= 0));
 
+  /**
+   * Productos que se ofrecen en los renglones: los del proveedor elegido.
+   * Los que ya estaban cargados se siguen mostrando aunque el proveedor haya cambiado.
+   */
+  productosDisponibles = computed(() => {
+    const proveedor = this.proveedorId();
+    if (proveedor == null || this.verTodos()) return this.productos();
+    const elegidos = new Set(this.renglones().map(r => r.productoId).filter((id): id is number => id != null));
+    return this.productos().filter(p => p.idProveedor === proveedor || elegidos.has(p.id));
+  });
+
+  constructor() {
+    // Guarda el borrador cada vez que cambia el formulario, así no se pierde al cambiar de pantalla.
+    effect(() => {
+      if (!this.listo) return;
+      const borrador: BorradorCompra = {
+        proveedorId: this.proveedorId(),
+        pagadaConCaja: this.pagadaConCaja(),
+        renglones: this.renglones(),
+      };
+      if (!this.hayAlgo(borrador)) {
+        borrarBorrador(this.clave);
+        return;
+      }
+      guardarBorrador(this.clave, borrador);
+    });
+  }
+
   ngOnInit(): void {
+    this.restaurarBorrador();
+    this.listo = true;
     this.proveedoresService.listar().subscribe({ next: p => this.proveedores.set(p), error: e => this.error.set(mensajeDeError(e)) });
-    this.productosService.listar('', true).subscribe({ next: p => this.productos.set(p), error: e => this.error.set(mensajeDeError(e)) });
+    this.productosService.listar('', true).subscribe({
+      next: p => { this.productos.set(p); this.quitarProductosInexistentes(); },
+      error: e => this.error.set(mensajeDeError(e)),
+    });
     this.cargar();
   }
 
@@ -70,6 +120,22 @@ export class ComprasComponent implements OnInit {
 
   quitarRenglon(i: number): void {
     this.renglones.update(r => r.filter((_, idx) => idx !== i));
+  }
+
+  /** Al cambiar de proveedor se vuelve a filtrar la lista de productos. */
+  cambiarProveedor(id: number | null): void {
+    this.proveedorId.set(id);
+    this.verTodos.set(false);
+  }
+
+  /** Descarta el borrador y deja el formulario vacío. */
+  descartar(): void {
+    this.proveedorId.set(null);
+    this.pagadaConCaja.set(false);
+    this.renglones.set([this.renglonVacio()]);
+    this.aviso.set('');
+    this.error.set('');
+    borrarBorrador(this.clave);
   }
 
   actualizar(i: number, campo: keyof RenglonCompra, valor: unknown): void {
@@ -102,8 +168,10 @@ export class ComprasComponent implements OnInit {
           + (c.pagadaConCaja ? ' y el pago se descontó de la caja.' : '.'));
         this.pagadaConCaja.set(false);
         this.proveedorId.set(null);
+        this.verTodos.set(false);
         this.renglones.set([this.renglonVacio()]);
         this.guardando.set(false);
+        borrarBorrador(this.clave);
         this.fecha.set(hoy());
         this.cargar();
       },
@@ -134,5 +202,29 @@ export class ComprasComponent implements OnInit {
 
   private renglonVacio(): RenglonCompra {
     return { productoId: null, cantidad: null, precioUnitario: null };
+  }
+
+  private hayAlgo(b: BorradorCompra): boolean {
+    return b.proveedorId != null || b.pagadaConCaja
+      || b.renglones.some(r => r.productoId != null || r.cantidad != null || r.precioUnitario != null);
+  }
+
+  /** Recupera lo que se estaba cargando antes de cambiar de pantalla. */
+  private restaurarBorrador(): void {
+    const borrador = leerBorrador<BorradorCompra>(this.clave);
+    if (!borrador) return;
+    this.proveedorId.set(borrador.proveedorId ?? null);
+    this.pagadaConCaja.set(!!borrador.pagadaConCaja);
+    this.renglones.set(borrador.renglones?.length ? borrador.renglones : [this.renglonVacio()]);
+    this.aviso.set('Recuperé la compra que estabas cargando.');
+  }
+
+  /** Si un producto del borrador ya no existe o está inactivo, se saca del formulario. */
+  private quitarProductosInexistentes(): void {
+    const ids = new Set(this.productos().map(p => p.id));
+    const quedan = this.renglones().filter(r => r.productoId == null || ids.has(r.productoId));
+    if (quedan.length === this.renglones().length) return;
+    this.renglones.set(quedan.length ? quedan : [this.renglonVacio()]);
+    this.aviso.set('Algunos productos del borrador ya no están disponibles y los saqué.');
   }
 }

@@ -18,7 +18,7 @@ externo (gratis) entra a la app cada 5 minutos desde internet y avisa por mail o
 {
   "estado": "ok",
   "mensaje": "Servidor y base de datos funcionando",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "baseDeDatos": "ok",
   "tiempoBaseMs": 3,
   "horaDelServidor": "2026-12-05 10:00:00"

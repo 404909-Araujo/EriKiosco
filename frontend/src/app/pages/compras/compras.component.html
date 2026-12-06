@@ -7,12 +7,21 @@
   <div class="card-body">
     <h2 class="h5">Registrar mercadería recibida</h2>
 
-    <div class="mb-3" style="max-width: 360px;">
-      <label class="form-label" for="prov">Proveedor</label>
-      <select id="prov" class="form-select" [ngModel]="proveedorId()" (ngModelChange)="proveedorId.set($event)">
-        <option [ngValue]="null" disabled>Elegí un proveedor…</option>
-        @for (p of proveedoresActivos(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }}</option> }
-      </select>
+    <div class="mb-3 d-flex flex-wrap align-items-end gap-3">
+      <div style="max-width: 360px;">
+        <label class="form-label" for="prov">Proveedor</label>
+        <select id="prov" class="form-select" [ngModel]="proveedorId()" (ngModelChange)="cambiarProveedor($event)">
+          <option [ngValue]="null" disabled>Elegí un proveedor…</option>
+          @for (p of proveedoresActivos(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }}</option> }
+        </select>
+      </div>
+
+      @if (proveedorId() != null) {
+        <div class="form-check mb-2">
+          <input id="verTodos" type="checkbox" class="form-check-input" [ngModel]="verTodos()" (ngModelChange)="verTodos.set($event)">
+          <label for="verTodos" class="form-check-label">Ver productos de todos los proveedores</label>
+        </div>
+      }
     </div>
 
     <div class="table-responsive">
@@ -24,8 +33,11 @@
               <td>
                 <select class="form-select" [ngModel]="r.productoId" (ngModelChange)="actualizar(i, 'productoId', $event)">
                   <option [ngValue]="null" disabled>Elegí un producto…</option>
-                  @for (p of productos(); track p.id) {
+                  @for (p of productosDisponibles(); track p.id) {
                     <option [ngValue]="p.id">{{ p.nombre }} (stock {{ p.stockActual | number:'1.0-2' }})</option>
+                  }
+                  @if (!productosDisponibles().length) {
+                    <option [ngValue]="null" disabled>Este proveedor no tiene productos cargados</option>
                   }
                 </select>
               </td>
@@ -48,7 +60,10 @@
     </div>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <button class="btn btn-outline-secondary" (click)="agregarRenglon()"><i class="bi bi-plus"></i> Agregar producto</button>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-secondary" (click)="agregarRenglon()"><i class="bi bi-plus"></i> Agregar producto</button>
+        <button class="btn btn-outline-secondary" (click)="descartar()" title="Descarta lo cargado y empieza de nuevo"><i class="bi bi-x-circle"></i> Vaciar</button>
+      </div>
       <div class="d-flex flex-wrap align-items-center gap-3">
         <div class="form-check mb-0">
           <input id="pagadaConCaja" type="checkbox" class="form-check-input" [ngModel]="pagadaConCaja()" (ngModelChange)="pagadaConCaja.set($event)">

@@ -1,7 +1,8 @@
-import { Component, ElementRef, HostListener, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, OnInit, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Caja, METODOS_PAGO, MetodoPago, Producto, Promocion, Venta, nombreMetodo } from '../../core/models';
 import { ProductosService } from '../../core/services/productos.service';
 import { PromocionesService } from '../../core/services/promociones.service';
@@ -10,11 +11,17 @@ import { CajaService } from '../../core/services/caja.service';
 import { TicketService } from '../../core/ticket.service';
 import { AuthService } from '../../core/auth.service';
 import { mensajeDeError } from '../../core/errores';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../core/borrador';
 
 /** Un renglón del carrito: un producto suelto o una promoción (combo). */
 type Renglon =
   | { tipo: 'producto'; producto: Producto; cantidad: number }
   | { tipo: 'promo'; promo: Promocion; cantidad: number };
+
+/** Lo mínimo que se guarda para reconstruir el carrito: tipo, id y cantidad. */
+interface BorradorVenta {
+  items: { tipo: 'producto' | 'promo'; id: number; cantidad: number }[];
+}
 
 @Component({
   selector: 'app-venta',
@@ -47,7 +54,17 @@ export class VentaComponent implements OnInit {
   pagaCon = signal<number | null>(null);
   cobrando = signal(false);
   error = signal('');
+  aviso = signal('');
   ultimaVenta = signal<{ venta: Venta; pagaCon: number | null; vuelto: number | null } | null>(null);
+
+  /** Borrador leído al abrir: se aplica cuando termina de llegar el catálogo. */
+  private borradorPendiente = leerBorrador<BorradorVenta>(this.claveBorrador);
+  private puedeGuardar = false;
+
+  /** Cada usuario ve su propio carrito guardado en este equipo. */
+  private get claveBorrador(): string {
+    return `venta-${this.auth.usuario()?.id ?? 'anon'}`;
+  }
 
   /** Productos que coinciden con lo escrito (por nombre, categoría o código). */
   filtrados = computed(() => {
@@ -124,6 +141,23 @@ export class VentaComponent implements OnInit {
     && this.carrito().every(r => r.cantidad > 0)
     && this.faltantes().length === 0
     && (this.vuelto() === null || this.vuelto()! >= 0));
+
+  constructor() {
+    // Guarda el carrito para no perderlo si se cambia de pantalla sin cobrar.
+    effect(() => {
+      if (!this.puedeGuardar) return;
+      const items = this.carrito().map(r => ({
+        tipo: r.tipo,
+        id: r.tipo === 'producto' ? r.producto.id : r.promo.id,
+        cantidad: r.cantidad,
+      }));
+      if (!items.length) {
+        borrarBorrador(this.claveBorrador);
+        return;
+      }
+      guardarBorrador(this.claveBorrador, { items } satisfies BorradorVenta);
+    });
+  }
 
   ngOnInit(): void {
     this.cargarCatalogo();
@@ -248,6 +282,7 @@ export class VentaComponent implements OnInit {
     this.carrito.set([]);
     this.pagaCon.set(null);
     this.error.set('');
+    this.aviso.set('');
     this.enfocarBuscador();
   }
 
@@ -271,6 +306,8 @@ export class VentaComponent implements OnInit {
         this.pagaCon.set(null);
         this.metodo.set('EFECTIVO');
         this.cobrando.set(false);
+        this.aviso.set('');
+        borrarBorrador(this.claveBorrador);
         this.cargarCatalogo(); // el stock cambió
         this.enfocarBuscador();
       },
@@ -307,14 +344,53 @@ export class VentaComponent implements OnInit {
   }
 
   private cargarCatalogo(): void {
-    this.productosService.listar('', true).subscribe({
-      next: p => this.productos.set(p),
+    forkJoin({
+      productos: this.productosService.listar('', true),
+      promociones: this.promocionesService.listar(true),
+    }).subscribe({
+      next: ({ productos, promociones }) => {
+        this.productos.set(productos);
+        this.promociones.set(promociones);
+        if (this.borradorPendiente) {
+          const pendiente = this.borradorPendiente;
+          this.borradorPendiente = null;
+          this.restaurarCarrito(pendiente, productos, promociones);
+        }
+        // recién ahora tiene sentido guardar: ya se intentó recuperar lo anterior
+        this.puedeGuardar = true;
+      },
       error: err => this.error.set(mensajeDeError(err)),
     });
-    this.promocionesService.listar(true).subscribe({
-      next: p => this.promociones.set(p),
-      error: err => this.error.set(mensajeDeError(err)),
-    });
+  }
+
+  /** Vuelve a armar el carrito con los productos y precios actuales. */
+  private restaurarCarrito(borrador: BorradorVenta, productos: Producto[], promociones: Promocion[]): void {
+    const renglones: Renglon[] = [];
+    let faltan = 0;
+    for (const item of borrador.items ?? []) {
+      const cantidad = Number(item.cantidad);
+      if (!(cantidad > 0)) {
+        faltan++;
+        continue;
+      }
+      if (item.tipo === 'producto') {
+        const producto = productos.find(p => p.id === item.id);
+        if (producto) renglones.push({ tipo: 'producto', producto, cantidad });
+        else faltan++;
+      } else {
+        const promo = promociones.find(p => p.id === item.id);
+        if (promo) renglones.push({ tipo: 'promo', promo, cantidad: Math.floor(cantidad) });
+        else faltan++;
+      }
+    }
+    if (!renglones.length) {
+      borrarBorrador(this.claveBorrador);
+      return;
+    }
+    this.carrito.set(renglones);
+    const cuantos = renglones.length === 1 ? '1 artículo' : `${renglones.length} artículos`;
+    this.aviso.set(`Recuperé ${cuantos} que estabas cargando.`
+      + (faltan ? ` No pude recuperar ${faltan} que ya no ${faltan === 1 ? 'está disponible' : 'están disponibles'}.` : ''));
   }
 
   private enfocarBuscador(): void {
