@@ -5,6 +5,7 @@ import org.example.erikiosco.DTO.CompraRequestDto;
 import org.example.erikiosco.DTO.ComprasDto;
 import org.example.erikiosco.entity.ComprasEntity;
 import org.example.erikiosco.entity.DetalleComprasEntity;
+import org.example.erikiosco.entity.FormaPagoCompra;
 import org.example.erikiosco.entity.MovimientoCajaEntity;
 import org.example.erikiosco.entity.ProductoEntity;
 import org.example.erikiosco.entity.ProveedoresEntity;
@@ -84,6 +85,7 @@ public class ComprasServiceImpl implements ComprasService {
         compra.setProveedor(proveedor);
         compra.setUsuario(user);
         compra.setActivo(true);
+        compra.setFormaPago(request.getFormaPago());
 
         BigDecimal total = BigDecimal.ZERO;
         for (CompraRequestDto.ItemCompra item : request.getItems()) {
@@ -104,7 +106,7 @@ public class ComprasServiceImpl implements ComprasService {
         compra.setTotal(total);
         comprasRepository.save(compra);
 
-        if (request.isPagadaConCaja() && total.signum() > 0) {
+        if (request.getFormaPago() == FormaPagoCompra.EFECTIVO_CAJA && total.signum() > 0) {
             compra.setMovimientoCaja(cajaService.egresoPorCompra(total,
                     "Compra #" + compra.getId() + " a " + proveedor.getNombre(), user));
         }

@@ -1,6 +1,7 @@
 package org.example.erikiosco.DTO;
 
 import lombok.Data;
+import org.example.erikiosco.entity.FormaPagoCompra;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -17,7 +18,7 @@ public class ComprasDto {
     private Long usuarioId;
     private String usuarioNombre;
     private Boolean activo;
-    /** Si se pagó con el efectivo de la caja. */
-    private boolean pagadaConCaja;
+    /** Cómo se pagó la compra. */
+    private FormaPagoCompra formaPago;
     private List<DetalleDto> items;
 }

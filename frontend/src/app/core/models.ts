@@ -15,6 +15,19 @@ export function nombreMetodo(m: MetodoPago): string {
   return METODOS_PAGO.find(x => x.valor === m)?.nombre ?? m;
 }
 
+/** Cómo se pagó una compra a un proveedor. Solo el efectivo de la caja mueve la caja. */
+export type FormaPagoCompra = 'EFECTIVO_CAJA' | 'TRANSFERENCIA' | 'OTRO';
+
+export const FORMAS_PAGO_COMPRA: { valor: FormaPagoCompra; nombre: string; icono: string }[] = [
+  { valor: 'EFECTIVO_CAJA', nombre: 'Efectivo de la caja', icono: 'bi-safe' },
+  { valor: 'TRANSFERENCIA', nombre: 'Transferencia', icono: 'bi-bank' },
+  { valor: 'OTRO', nombre: 'Otro / a cuenta', icono: 'bi-wallet2' },
+];
+
+export function nombreFormaPagoCompra(f: FormaPagoCompra): string {
+  return FORMAS_PAGO_COMPRA.find(x => x.valor === f)?.nombre ?? f;
+}
+
 export interface LoginResponse {
   token: string;
   tipo: string;
@@ -109,6 +122,8 @@ export interface Promocion {
   fechaDesde: string | null;
   fechaHasta: string | null;
   activo: boolean;
+  /** Si es true, deja de ofrecerse cuando no queda stock para armarla. */
+  cortaAlAgotarStock: boolean;
   /** Activa y dentro de sus fechas hoy. */
   vigente: boolean;
   /** Lo que costarían sus productos comprados sueltos. */
@@ -151,8 +166,8 @@ export interface Compra {
   usuarioId: number;
   usuarioNombre: string;
   activo: boolean;
-  /** se pagó con el efectivo de la caja */
-  pagadaConCaja: boolean;
+  /** cómo se pagó (solo EFECTIVO_CAJA descuenta la caja) */
+  formaPago: FormaPagoCompra;
   items: Detalle[];
 }
 
@@ -229,6 +244,23 @@ export interface ProductoVendido {
   total: number;
   /** null si el producto nunca tuvo costo cargado */
   ganancia: number | null;
+}
+
+/** Gastos de un período: compras a proveedores y otras salidas de plata de la caja. */
+export interface ReporteGastos {
+  desde: string;
+  hasta: string;
+  cantidadCompras: number;
+  totalCompras: number;
+  comprasConCaja: number;
+  comprasSinCaja: number;
+  porProveedor: { proveedorId: number; proveedorNombre: string; cantidad: number; total: number }[];
+  /** Todo el efectivo que salió de las cajas: compras con caja + otros egresos. */
+  totalEgresosCaja: number;
+  /** Egresos cargados a mano, sin contar los pagos de compras. */
+  otrosEgresosCaja: number;
+  /** Compras del período + otros egresos de caja. */
+  totalSalidas: number;
 }
 
 /** Formato de error de la API. */

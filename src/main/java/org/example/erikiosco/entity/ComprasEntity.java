@@ -33,6 +33,10 @@ public class ComprasEntity {
     @Column(name="activo", nullable = false)
     private Boolean activo = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_pago", nullable = false, length = 20)
+    private FormaPagoCompra formaPago = FormaPagoCompra.OTRO;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario", nullable = false)
     private UsuariosEntity usuario;

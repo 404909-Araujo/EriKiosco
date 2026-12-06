@@ -16,6 +16,9 @@ public class PromocionDto {
     private LocalDate fechaHasta;
     private Boolean activo;
 
+    /** Si es true, deja de ofrecerse cuando no queda stock para armarla. */
+    private boolean cortaAlAgotarStock;
+
     /** Activa y dentro de sus fechas hoy. */
     private boolean vigente;
     /** Lo que costarían sus productos comprados sueltos, a los precios actuales. */

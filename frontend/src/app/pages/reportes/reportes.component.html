@@ -69,6 +69,58 @@
     </div>
   </div>
 
+  @if (gastos(); as g) {
+    <div class="row g-3 mb-3">
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-muted small">Compras a proveedores</div>
+          <div class="fs-3 fw-bold">{{ g.totalCompras | currency }}</div>
+          <div class="small text-muted">
+            {{ g.cantidadCompras }} compra(s) · con caja {{ g.comprasConCaja | currency }} · sin caja {{ g.comprasSinCaja | currency }}
+          </div>
+        </div></div>
+      </div>
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-muted small">Otros egresos de caja</div>
+          <div class="fs-3 fw-bold text-danger">{{ g.otrosEgresosCaja | currency }}</div>
+          <div class="small text-muted">Retiros y pagos cargados a mano</div>
+        </div></div>
+      </div>
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-muted small">Total de salidas del período</div>
+          <div class="fs-3 fw-bold">{{ g.totalSalidas | currency }}</div>
+          <div class="small text-muted">Compras + otros egresos de caja</div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="alert alert-light border small mb-3">
+      <i class="bi bi-info-circle"></i>
+      La <strong>ganancia</strong> es lo vendido menos el costo de esa mercadería ({{ r.ganancia | currency }}).
+      Las compras no se restan enteras como gasto porque lo que queda en stock todavía no se vendió;
+      usá las <strong>salidas de plata</strong> para ver cuánto efectivo salió de la caja.
+    </div>
+
+    @if (g.porProveedor.length) {
+      <div class="card mb-3"><div class="card-body">
+        <h2 class="h6 text-muted">Compras por proveedor</h2>
+        @for (p of g.porProveedor; track p.proveedorId) {
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small">
+              <span>{{ p.proveedorNombre }} <span class="text-muted">({{ p.cantidad }})</span></span>
+              <span class="fw-semibold">{{ p.total | currency }}</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-warning" [style.width.%]="porcentaje(p.total, maxProveedor())"></div>
+            </div>
+          </div>
+        }
+      </div></div>
+    }
+  }
+
   <div class="row g-3">
     <div class="col-lg-6">
       <div class="card h-100"><div class="card-body">

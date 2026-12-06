@@ -65,9 +65,13 @@
         <button class="btn btn-outline-secondary" (click)="descartar()" title="Descarta lo cargado y empieza de nuevo"><i class="bi bi-x-circle"></i> Vaciar</button>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-3">
-        <div class="form-check mb-0">
-          <input id="pagadaConCaja" type="checkbox" class="form-check-input" [ngModel]="pagadaConCaja()" (ngModelChange)="pagadaConCaja.set($event)">
-          <label for="pagadaConCaja" class="form-check-label">Pagada con el efectivo de la caja</label>
+        <div>
+          <label class="form-label mb-0 small text-muted" for="formaPago">Forma de pago</label>
+          <select id="formaPago" class="form-select" [ngModel]="formaPago()" (ngModelChange)="formaPago.set($event)">
+            @for (f of formasPago; track f.valor) {
+              <option [ngValue]="f.valor">{{ f.nombre }}</option>
+            }
+          </select>
         </div>
         <span class="fs-5">Total: <strong>{{ totalNueva() | currency }}</strong></span>
         <button class="btn btn-primary" [disabled]="guardando()" (click)="registrar()">
@@ -98,7 +102,11 @@
               <td>{{ c.fecha | date:'HH:mm' }}</td>
               <td>
                 {{ c.proveedorNombre }}
-                @if (c.pagadaConCaja) { <span class="badge text-bg-light border ms-1" title="Se pagó con el efectivo de la caja"><i class="bi bi-safe"></i> caja</span> }
+                @if (c.formaPago === 'EFECTIVO_CAJA') {
+                  <span class="badge text-bg-light border ms-1" title="Se pagó con el efectivo de la caja"><i class="bi bi-safe"></i> caja</span>
+                } @else {
+                  <span class="badge text-bg-light border ms-1" [title]="nombreFormaPago(c.formaPago)"><i class="bi bi-credit-card"></i> {{ nombreFormaPago(c.formaPago) }}</span>
+                }
               </td>
               <td><small>
                 @for (d of c.items; track d.productoId; let ultimo = $last) {
@@ -127,6 +135,6 @@
                     [procesando]="procesando()" (confirmar)="confirmarAnulacion()" (cancelar)="cerrarConfirmacion()">
     Compra de <strong>{{ c.total | currency }}</strong> a {{ c.proveedorNombre }}.
     Se descuenta del stock la mercadería que había entrado.
-    @if (c.pagadaConCaja) { Si la caja en la que se pagó sigue abierta, la plata vuelve a la caja. }
+    @if (c.formaPago === 'EFECTIVO_CAJA') { Si la caja en la que se pagó sigue abierta, la plata vuelve a la caja. }
   </app-confirmacion>
 }

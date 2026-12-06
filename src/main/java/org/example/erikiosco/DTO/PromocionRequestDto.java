@@ -29,6 +29,9 @@ public class PromocionRequestDto {
     private LocalDate fechaDesde;
     private LocalDate fechaHasta;
 
+    /** Si es true, deja de ofrecerse cuando no queda stock para armarla. */
+    private Boolean cortaAlAgotarStock;
+
     @NotEmpty(message = "La promoción debe tener al menos un producto")
     @Valid
     private List<ProductoDePromocion> items;

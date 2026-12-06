@@ -40,6 +40,18 @@ y con lo que ya quedó hecho.
 | B2 | Generar el `JWT_SECRET` solo si no está definido | Se guarda en `logs/jwt-secret.txt` y se reutiliza al reiniciar | ✅ `SecretoJwt` |
 | B3 | Pedido de cuenta de cajero desde el login, con aprobación del ADMIN | Queda inactiva hasta que un ADMIN la activa en *Usuarios* | ✅ `POST /usuarios/solicitar-cuenta` |
 
+## Fase D — mejoras pedidas por el kiosquero
+
+| # | Qué | Estado |
+|---|---|---|
+| D1 | Borradores de venta y compra por usuario (se recuperan al volver a la pantalla) | ✅ |
+| D2 | Productos de compra filtrados por el proveedor elegido | ✅ |
+| D3 | Forma de pago de la compra: efectivo de la caja (genera egreso), transferencia u otro/a cuenta | ✅ |
+| D4 | Reporte de gastos: compras, otros egresos de caja, salidas y compras por proveedor | ✅ `GET /reportes/gastos` |
+| D5 | Promociones: "Tiene vencimiento" y "Termina al agotarse el stock" | ✅ |
+| D6 | Ajuste de stock sin venta (consumo propio, rotura, vencimiento): descuenta stock, no toca la caja y registra el valor al costo | ⏳ |
+| D7 | Venta y compra por caja o por unidad, con stock guardado en unidades | ⏳ |
+
 ## Fase C — lo que no se puede resolver desde el código
 
 | Tema | Por qué queda afuera |

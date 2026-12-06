@@ -34,8 +34,12 @@ export class PromocionesComponent implements OnInit {
   // formulario
   nombre = signal('');
   precio = signal<number | null>(null);
+  /** Si está tildado, se pueden cargar fechas; si no, la promo no vence. */
+  vencimiento = signal(false);
   fechaDesde = signal('');
   fechaHasta = signal('');
+  /** Si está tildado, deja de ofrecerse cuando no queda stock para armarla. */
+  cortaAlAgotarStock = signal(false);
   renglones = signal<RenglonPromo[]>([]);
 
   productosActivos = computed(() => this.productos().filter(p => p.activo));
@@ -61,8 +65,10 @@ export class PromocionesComponent implements OnInit {
   nueva(): void {
     this.nombre.set('');
     this.precio.set(null);
+    this.vencimiento.set(false);
     this.fechaDesde.set('');
     this.fechaHasta.set('');
+    this.cortaAlAgotarStock.set(false);
     this.renglones.set([{ productoId: null, cantidad: 1 }]);
     this.errorModal.set('');
     this.editando.set('nueva');
@@ -71,11 +77,22 @@ export class PromocionesComponent implements OnInit {
   editar(p: Promocion): void {
     this.nombre.set(p.nombre);
     this.precio.set(p.precio);
+    this.vencimiento.set(!!p.fechaDesde || !!p.fechaHasta);
     this.fechaDesde.set(p.fechaDesde ?? '');
     this.fechaHasta.set(p.fechaHasta ?? '');
+    this.cortaAlAgotarStock.set(p.cortaAlAgotarStock);
     this.renglones.set(p.items.map(i => ({ productoId: i.productoId, cantidad: i.cantidad })));
     this.errorModal.set('');
     this.editando.set(p);
+  }
+
+  /** Al destildar "Tiene vencimiento" se descartan las fechas cargadas. */
+  cambiarVencimiento(tiene: boolean): void {
+    this.vencimiento.set(tiene);
+    if (!tiene) {
+      this.fechaDesde.set('');
+      this.fechaHasta.set('');
+    }
   }
 
   agregarRenglon(): void {
@@ -105,8 +122,9 @@ export class PromocionesComponent implements OnInit {
     const datos: PromocionForm = {
       nombre: this.nombre().trim(),
       precio: this.precio()!,
-      fechaDesde: this.fechaDesde() || null,
-      fechaHasta: this.fechaHasta() || null,
+      fechaDesde: this.vencimiento() ? (this.fechaDesde() || null) : null,
+      fechaHasta: this.vencimiento() ? (this.fechaHasta() || null) : null,
+      cortaAlAgotarStock: this.cortaAlAgotarStock(),
       items: this.renglones().map(r => ({ productoId: r.productoId!, cantidad: r.cantidad! })),
     };
     const actual = this.editando();
@@ -140,7 +158,7 @@ export class PromocionesComponent implements OnInit {
     if (this.renglones().some(r => r.productoId == null || (r.cantidad ?? 0) <= 0)) {
       return 'Completá el producto y la cantidad (mayor a 0) de cada renglón';
     }
-    if (this.fechaDesde() && this.fechaHasta() && this.fechaDesde() > this.fechaHasta()) {
+    if (this.vencimiento() && this.fechaDesde() && this.fechaHasta() && this.fechaDesde() > this.fechaHasta()) {
       return "La fecha 'desde' no puede ser posterior a 'hasta'";
     }
     return '';

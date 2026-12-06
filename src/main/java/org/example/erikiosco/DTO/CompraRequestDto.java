@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
+import org.example.erikiosco.entity.FormaPagoCompra;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,8 +21,9 @@ public class CompraRequestDto {
     @NotNull
     private Long proveedorId;
 
-    /** true: se pagó con el efectivo de la caja abierta y se registra el egreso. */
-    private boolean pagadaConCaja;
+    /** Cómo se pagó. Solo EFECTIVO_CAJA descuenta la plata de la caja abierta. */
+    @NotNull
+    private FormaPagoCompra formaPago;
 
     @NotEmpty(message = "La compra debe tener al menos un producto")
     @Valid

@@ -20,7 +20,7 @@ public class ComprasMapper {
         dto.setUsuarioId(comprasEntity.getUsuario().getId());
         dto.setUsuarioNombre(comprasEntity.getUsuario().getNombre());
         dto.setActivo(comprasEntity.getActivo());
-        dto.setPagadaConCaja(comprasEntity.getMovimientoCaja() != null);
+        dto.setFormaPago(comprasEntity.getFormaPago());
         dto.setItems(comprasEntity.getDetalles().stream().map(this::toDTO).toList());
         return dto;
     }

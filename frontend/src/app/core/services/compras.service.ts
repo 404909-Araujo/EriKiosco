@@ -2,12 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Compra } from '../models';
+import { Compra, FormaPagoCompra } from '../models';
 
 export interface NuevaCompra {
   proveedorId: number;
-  /** se paga con el efectivo de la caja abierta (registra el egreso) */
-  pagadaConCaja: boolean;
+  /** EFECTIVO_CAJA registra el egreso; las otras formas no mueven la caja */
+  formaPago: FormaPagoCompra;
   items: { productoId: number; cantidad: number; precioUnitario: number }[];
 }
 

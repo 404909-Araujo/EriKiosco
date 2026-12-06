@@ -21,6 +21,7 @@ public class PromocionesMapper {
         dto.setFechaDesde(entity.getFechaDesde());
         dto.setFechaHasta(entity.getFechaHasta());
         dto.setActivo(entity.getActivo());
+        dto.setCortaAlAgotarStock(Boolean.TRUE.equals(entity.getCortaAlAgotarStock()));
         dto.setVigente(entity.estaVigente(LocalDate.now()));
         dto.setItems(entity.getProductos().stream().map(this::toDTO).toList());
 

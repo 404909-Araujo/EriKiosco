@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,10 +32,10 @@ public class PromocionesServiceImpl implements PromocionesService {
     @Override
     @Transactional(readOnly = true)
     public List<PromocionDto> listar(boolean soloVigentes) {
-        LocalDate hoy = LocalDate.now();
         return promocionesRepository.findAllByOrderByNombreAsc().stream()
-                .filter(p -> !soloVigentes || p.estaVigente(hoy))
                 .map(promocionesMapper::toDTO)
+                .filter(dto -> !soloVigentes || (dto.isVigente()
+                        && (!dto.isCortaAlAgotarStock() || dto.getDisponibles() > 0)))
                 .toList();
     }
 
@@ -90,6 +89,7 @@ public class PromocionesServiceImpl implements PromocionesService {
         promo.setPrecio(dto.getPrecio().setScale(2, RoundingMode.HALF_UP));
         promo.setFechaDesde(dto.getFechaDesde());
         promo.setFechaHasta(dto.getFechaHasta());
+        promo.setCortaAlAgotarStock(Boolean.TRUE.equals(dto.getCortaAlAgotarStock()));
 
         // cantidades pedidas por producto (no se permite repetir un producto)
         Map<Long, BigDecimal> pedidos = new LinkedHashMap<>(); // conserva el orden en que se cargaron

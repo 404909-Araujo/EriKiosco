@@ -2,7 +2,7 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
-import { Compra, Producto, Proveedor } from '../../core/models';
+import { Compra, FORMAS_PAGO_COMPRA, FormaPagoCompra, Producto, Proveedor, nombreFormaPagoCompra } from '../../core/models';
 import { ComprasService } from '../../core/services/compras.service';
 import { ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
@@ -20,7 +20,7 @@ interface RenglonCompra {
 
 interface BorradorCompra {
   proveedorId: number | null;
-  pagadaConCaja: boolean;
+  formaPago: FormaPagoCompra;
   renglones: RenglonCompra[];
 }
 
@@ -43,7 +43,9 @@ export class ComprasComponent implements OnInit {
   // formulario de nueva compra
   proveedorId = signal<number | null>(null);
   renglones = signal<RenglonCompra[]>([this.renglonVacio()]);
-  pagadaConCaja = signal(false);
+  formaPago = signal<FormaPagoCompra>('EFECTIVO_CAJA');
+  readonly formasPago = FORMAS_PAGO_COMPRA;
+  readonly nombreFormaPago = nombreFormaPagoCompra;
   /** Si está tildado, el desplegable muestra productos de todos los proveedores. */
   verTodos = signal(false);
 
@@ -85,7 +87,7 @@ export class ComprasComponent implements OnInit {
       if (!this.listo) return;
       const borrador: BorradorCompra = {
         proveedorId: this.proveedorId(),
-        pagadaConCaja: this.pagadaConCaja(),
+        formaPago: this.formaPago(),
         renglones: this.renglones(),
       };
       if (!this.hayAlgo(borrador)) {
@@ -131,7 +133,7 @@ export class ComprasComponent implements OnInit {
   /** Descarta el borrador y deja el formulario vacío. */
   descartar(): void {
     this.proveedorId.set(null);
-    this.pagadaConCaja.set(false);
+    this.formaPago.set('EFECTIVO_CAJA');
     this.renglones.set([this.renglonVacio()]);
     this.aviso.set('');
     this.error.set('');
@@ -160,13 +162,13 @@ export class ComprasComponent implements OnInit {
     this.error.set('');
     this.comprasService.registrar({
       proveedorId: this.proveedorId()!,
-      pagadaConCaja: this.pagadaConCaja(),
+      formaPago: this.formaPago(),
       items: this.renglones().map(r => ({ productoId: r.productoId!, cantidad: r.cantidad!, precioUnitario: r.precioUnitario! })),
     }).subscribe({
       next: c => {
         this.aviso.set(`Compra #${c.id} registrada por ${c.total.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })}. El stock se actualizó`
-          + (c.pagadaConCaja ? ' y el pago se descontó de la caja.' : '.'));
-        this.pagadaConCaja.set(false);
+          + (c.formaPago === 'EFECTIVO_CAJA' ? ' y el pago se descontó de la caja.' : '.'));
+        this.formaPago.set('EFECTIVO_CAJA');
         this.proveedorId.set(null);
         this.verTodos.set(false);
         this.renglones.set([this.renglonVacio()]);
@@ -205,7 +207,7 @@ export class ComprasComponent implements OnInit {
   }
 
   private hayAlgo(b: BorradorCompra): boolean {
-    return b.proveedorId != null || b.pagadaConCaja
+    return b.proveedorId != null || b.formaPago !== 'EFECTIVO_CAJA'
       || b.renglones.some(r => r.productoId != null || r.cantidad != null || r.precioUnitario != null);
   }
 
@@ -214,7 +216,7 @@ export class ComprasComponent implements OnInit {
     const borrador = leerBorrador<BorradorCompra>(this.clave);
     if (!borrador) return;
     this.proveedorId.set(borrador.proveedorId ?? null);
-    this.pagadaConCaja.set(!!borrador.pagadaConCaja);
+    this.formaPago.set(borrador.formaPago ?? 'EFECTIVO_CAJA');
     this.renglones.set(borrador.renglones?.length ? borrador.renglones : [this.renglonVacio()]);
     this.aviso.set('Recuperé la compra que estabas cargando.');
   }

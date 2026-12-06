@@ -2,6 +2,7 @@ package org.example.erikiosco.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.erikiosco.DTO.ProductoVendidoDto;
+import org.example.erikiosco.DTO.ReporteGastosDto;
 import org.example.erikiosco.DTO.ReporteVentasDto;
 import org.example.erikiosco.services.ReportesService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,6 +29,15 @@ public class ReportesController {
         LocalDate fin = hasta != null ? hasta : LocalDate.now();
         LocalDate inicio = desde != null ? desde : fin.withDayOfMonth(1);
         return reportesService.ventas(inicio, fin);
+    }
+
+    /** Ej: /reportes/gastos?desde=2026-09-01&hasta=2026-09-30 */
+    @GetMapping("/gastos")
+    public ReporteGastosDto gastos(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        LocalDate fin = hasta != null ? hasta : LocalDate.now();
+        LocalDate inicio = desde != null ? desde : fin.withDayOfMonth(1);
+        return reportesService.gastos(inicio, fin);
     }
 
     /** Ej: /reportes/productos-mas-vendidos?desde=2026-09-01&hasta=2026-09-30&limite=10 */

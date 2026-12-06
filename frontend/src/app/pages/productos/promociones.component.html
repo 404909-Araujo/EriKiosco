@@ -31,6 +31,7 @@
                   @else {
                     {{ p.fechaDesde ? (p.fechaDesde | date:'dd/MM/yy') : '…' }} – {{ p.fechaHasta ? (p.fechaHasta | date:'dd/MM/yy') : '…' }}
                   }
+                  @if (p.cortaAlAgotarStock) { <div class="text-muted">Hasta agotar stock</div> }
                 </small>
               </td>
               <td class="monto">
@@ -38,7 +39,8 @@
                 @if (p.vigente && p.disponibles === 0) { <i class="bi bi-exclamation-triangle-fill text-warning" title="No hay stock para armar ni una"></i> }
               </td>
               <td>
-                @if (p.vigente) { <span class="badge text-bg-success">Vigente</span> }
+                @if (p.activo && p.cortaAlAgotarStock && p.disponibles === 0) { <span class="badge text-bg-secondary">Sin stock</span> }
+                @else if (p.vigente) { <span class="badge text-bg-success">Vigente</span> }
                 @else if (!p.activo) { <span class="badge text-bg-secondary">Inactiva</span> }
                 @else { <span class="badge text-bg-warning">Fuera de fecha</span> }
               </td>
@@ -111,15 +113,30 @@
           </div>
         </div>
 
-        <div class="row g-3 mb-3">
-          <div class="col-sm-6">
-            <label class="form-label" for="promoDesde">Válida desde <small class="text-muted">(opcional)</small></label>
-            <input id="promoDesde" type="date" class="form-control" [ngModel]="fechaDesde()" (ngModelChange)="fechaDesde.set($event)">
+        <div class="form-check mb-2">
+          <input id="promoVence" type="checkbox" class="form-check-input"
+                 [ngModel]="vencimiento()" (ngModelChange)="cambiarVencimiento($event)">
+          <label for="promoVence" class="form-check-label">Tiene vencimiento</label>
+        </div>
+
+        @if (vencimiento()) {
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="promoDesde">Válida desde <small class="text-muted">(opcional)</small></label>
+              <input id="promoDesde" type="date" class="form-control" [ngModel]="fechaDesde()" (ngModelChange)="fechaDesde.set($event)">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="promoHasta">Válida hasta <small class="text-muted">(opcional)</small></label>
+              <input id="promoHasta" type="date" class="form-control" [ngModel]="fechaHasta()" (ngModelChange)="fechaHasta.set($event)">
+            </div>
           </div>
-          <div class="col-sm-6">
-            <label class="form-label" for="promoHasta">Válida hasta <small class="text-muted">(opcional)</small></label>
-            <input id="promoHasta" type="date" class="form-control" [ngModel]="fechaHasta()" (ngModelChange)="fechaHasta.set($event)">
-          </div>
+        }
+
+        <div class="form-check mb-3">
+          <input id="promoStock" type="checkbox" class="form-check-input"
+                 [ngModel]="cortaAlAgotarStock()" (ngModelChange)="cortaAlAgotarStock.set($event)">
+          <label for="promoStock" class="form-check-label">Termina al agotarse el stock</label>
+          <div class="form-text">Deja de ofrecerse cuando no alcanza la mercadería para armarla.</div>
         </div>
 
         @if (errorModal()) { <div class="alert alert-danger py-2">{{ errorModal() }}</div> }

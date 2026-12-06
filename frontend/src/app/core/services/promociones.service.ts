@@ -9,6 +9,7 @@ export interface PromocionForm {
   precio: number;
   fechaDesde: string | null;
   fechaHasta: string | null;
+  cortaAlAgotarStock: boolean;
   items: { productoId: number; cantidad: number }[];
 }
 

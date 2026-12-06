@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { ProductoVendido, ReporteVentas, nombreMetodo } from '../../core/models';
+import { ProductoVendido, ReporteGastos, ReporteVentas, nombreMetodo } from '../../core/models';
 import { ReportesService } from '../../core/services/reportes.service';
 import { mensajeDeError } from '../../core/errores';
 import { diasEntre, hoy, primerDiaDelMes, sumarDias, variacion } from '../../core/fechas';
@@ -22,6 +22,7 @@ export class ReportesComponent implements OnInit {
   /** El período inmediatamente anterior, de la misma cantidad de días. */
   anterior = signal<ReporteVentas | null>(null);
   masVendidos = signal<ProductoVendido[]>([]);
+  gastos = signal<ReporteGastos | null>(null);
   cargando = signal(false);
   error = signal('');
 
@@ -34,6 +35,7 @@ export class ReportesComponent implements OnInit {
   maxMetodo = computed(() => Math.max(1, ...(this.reporte()?.porMetodoPago.map(m => m.total) ?? [])));
   maxDia = computed(() => Math.max(1, ...(this.reporte()?.porDia.map(d => d.total) ?? [])));
   maxProducto = computed(() => Math.max(1, ...this.masVendidos().map(p => p.cantidad)));
+  maxProveedor = computed(() => Math.max(1, ...(this.gastos()?.porProveedor.map(p => p.total) ?? [])));
 
   ngOnInit(): void {
     this.cargar();
@@ -47,11 +49,13 @@ export class ReportesComponent implements OnInit {
       anterior: this.reportesService.ventas(sumarDias(this.desde(), -dias), sumarDias(this.desde(), -1)),
       reporte: this.reportesService.ventas(this.desde(), this.hasta()),
       masVendidos: this.reportesService.masVendidos(this.desde(), this.hasta(), 10),
+      gastos: this.reportesService.gastos(this.desde(), this.hasta()),
     }).subscribe({
       next: r => {
         this.reporte.set(r.reporte);
         this.anterior.set(r.anterior);
         this.masVendidos.set(r.masVendidos);
+        this.gastos.set(r.gastos);
         this.cargando.set(false);
       },
       error: err => { this.error.set(mensajeDeError(err)); this.cargando.set(false); },

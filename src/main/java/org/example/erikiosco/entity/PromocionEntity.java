@@ -37,6 +37,10 @@ public class PromocionEntity {
     @Column(name = "activo", nullable = false)
     private Boolean activo = true;
 
+    /** Si es true, la promoción deja de ofrecerse cuando no alcanza el stock para armarla. */
+    @Column(name = "corta_al_agotar_stock", nullable = false)
+    private Boolean cortaAlAgotarStock = false;
+
     @OneToMany(mappedBy = "promocion", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<PromocionProductoEntity> productos = new ArrayList<>();
