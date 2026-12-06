@@ -10,3 +10,6 @@ frontend/.angular
 backup.ps1
 # configuración local: tiene la contraseña de la base y la clave JWT
 **/application-local.properties
+# configuración del servidor Oracle: tiene las claves
+despliegue/oracle/.env
+despliegue/oracle/backups

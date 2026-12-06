@@ -43,3 +43,7 @@ backup.ps1
 
 ### Logs de la aplicación (se generan solos) ###
 /logs/
+
+### Despliegue en Oracle (el .env tiene las claves) ###
+/despliegue/oracle/.env
+/despliegue/oracle/backups/

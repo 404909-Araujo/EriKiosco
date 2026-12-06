@@ -17,6 +17,10 @@ venta después de un rato sin uso) y que **la base tenga backups**.
 
 Los precios cambian seguido: confirmarlos en la página de cada proveedor antes de pagar.
 
+> **¿Costo $0?** Se puede montar en una máquina Always Free de Oracle Cloud con Docker, PostgreSQL, HTTPS
+> automático y respaldos. Guía completa: [ORACLE.md](ORACLE.md). Requiere administrar el servidor (Linux,
+> actualizaciones, backups), a diferencia de Railway/Render.
+
 ## Pasos (Railway; en otros proveedores es parecido)
 
 1. **Código en GitHub** (repositorio privado). Railway publica desde ahí y vuelve a publicar solo con cada `git push`.

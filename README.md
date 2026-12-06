@@ -26,6 +26,8 @@ API REST para gestionar un kiosco: productos, proveedores, compras, ventas, caja
 
 La versión para usar desde la Chromebook (o cualquier navegador) va en un contenedor Docker con PostgreSQL.
 Pasos, proveedores y costos: [docs/PUBLICAR.md](docs/PUBLICAR.md). Manual para quien lo usa: [docs/MANUAL.md](docs/MANUAL.md).
+Si querés costo **$0**, está la guía completa para Oracle Cloud Always Free (Docker + PostgreSQL + HTTPS
+automático + respaldos): [docs/ORACLE.md](docs/ORACLE.md).
 
 ## Usarlo en el kiosco (un solo programa)
 

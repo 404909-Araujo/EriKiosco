@@ -1,0 +1,20 @@
+# HTTPS automático para el dominio configurado en .env (variable DOMINIO).
+# Caddy pide el certificado a Let's Encrypt la primera vez y lo renueva solo.
+# El dominio tiene que apuntar a la IP pública de la máquina y los puertos 80 y 443
+# tienen que estar abiertos (ver docs/ORACLE.md).
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy app:8080
+
+	log {
+		output stdout
+		format console
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+}

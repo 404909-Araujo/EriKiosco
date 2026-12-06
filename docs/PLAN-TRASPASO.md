@@ -12,7 +12,7 @@ y con lo que ya quedó hecho.
 | Tema | Estado |
 |---|---|
 | Un solo programa (backend sirve la web) | ✅ |
-| Nube: Dockerfile, PostgreSQL, guía paso a paso | ✅ `docs/PUBLICAR.md` |
+| Nube: Dockerfile, PostgreSQL, guía paso a paso | ✅ `docs/PUBLICAR.md` (pago) · `docs/ORACLE.md` (gratis) |
 | Instalar como app en la Chromebook (PWA) | ✅ |
 | Primeros pasos guiados en Inicio (proveedor, productos, caja, venta) | ✅ |
 | Ticket configurable con prueba de impresión | ✅ *Mi cuenta* |
@@ -47,7 +47,7 @@ y con lo que ya quedó hecho.
 | Restaurar la base desde la app | En PostgreSQL administrado la restauración la hace el proveedor (Railway/Render) con un botón. Hacerlo desde la app es más riesgo que beneficio |
 | Facturación fiscal (ARCA/AFIP) | Es otro desarrollo y una obligación legal aparte. **El sistema no factura** |
 | Impresora térmica | Se configura en la Chromebook (destino de impresión). Queda documentado en la Ayuda |
-| Dominio propio y HTTPS | Se resuelve en el panel del proveedor |
+| Dominio propio y HTTPS | Se resuelve en el panel del proveedor. En la opción Oracle queda automático con Caddy (`docs/ORACLE.md`) |
 
 El **monitoreo de caídas** ya no está acá: el endpoint y la guía quedaron hechos (Fase A, A7). Solo falta crear la
 cuenta externa y cargar la dirección cuando se publique, siguiendo [MONITOREO.md](MONITOREO.md).

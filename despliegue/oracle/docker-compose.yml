@@ -1,0 +1,74 @@
+# EriKiosco en Oracle Cloud (Always Free): app + PostgreSQL + HTTPS automático.
+# Guía completa: docs/ORACLE.md
+#
+#   cp .env.example .env    → completar las claves
+#   docker compose up -d --build
+#
+# La base NO se expone a internet: solo la ve la app por la red interna de Docker.
+
+name: erikiosco
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  base:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      DB_URL: jdbc:postgresql://base:5432/${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      RECUPERACION_CLAVE: ${RECUPERACION_CLAVE}
+      PORT: "8080"
+    volumes:
+      # los logs quedan en un volumen para poder verlos con "docker compose exec app tail"
+      - logs:/app/logs
+    depends_on:
+      base:
+        condition: service_healthy
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_datos:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  datos:
+  logs:
+  caddy_datos:
+  caddy_config:
