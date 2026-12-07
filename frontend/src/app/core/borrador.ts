@@ -2,7 +2,7 @@
 // Es solo del navegador: no viaja al servidor y no incluye contraseñas.
 
 const PREFIJO = 'erikiosco.borrador.';
-const VERSION = 2;
+const VERSION = 3;
 
 interface Guardado<T> {
   version: number;

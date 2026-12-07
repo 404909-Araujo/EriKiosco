@@ -16,6 +16,7 @@ import java.util.Optional;
 public interface ProductosRepository extends JpaRepository<ProductoEntity, Long> {
     Optional<ProductoEntity> findByNombre(String nombre);
     Optional<ProductoEntity> findByCodigoBarras(String codigoBarras);
+    Optional<ProductoEntity> findByCodigoBarrasCaja(String codigoBarrasCaja);
 
     // Los cast son necesarios: PostgreSQL no puede deducir el tipo de un parámetro que llega en null.
 

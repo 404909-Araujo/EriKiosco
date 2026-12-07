@@ -33,6 +33,17 @@ public class ProductoEntity {
     @Column(name="costo", precision = 10, scale = 2)
     private BigDecimal costo;
 
+    // venta por caja: cuántas unidades trae la caja y a qué precio se vende completa.
+    // El stock siempre se guarda en unidades sueltas. Null = no se vende por caja.
+    @Column(name="unidades_por_caja")
+    private Integer unidadesPorCaja;
+
+    @Column(name="precio_caja", precision = 10, scale = 2)
+    private BigDecimal precioCaja;
+
+    @Column(name="codigo_barras_caja", length = 50)
+    private String codigoBarrasCaja;
+
     @Column(name="stock_actual",nullable = false,precision = 10, scale = 2)
     private BigDecimal  stockActual;
 

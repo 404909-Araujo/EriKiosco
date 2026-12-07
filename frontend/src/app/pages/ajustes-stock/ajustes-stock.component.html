@@ -17,7 +17,7 @@
         <select id="ajusteProducto" class="form-select" [ngModel]="productoId()" (ngModelChange)="elegirProducto($event)">
           <option [ngValue]="null" disabled>Elegí un producto…</option>
           @for (p of productosActivos(); track p.id) {
-            <option [ngValue]="p.id">{{ p.nombre }} — stock {{ p.stockActual | number:'1.0-2' }}</option>
+            <option [ngValue]="p.id">{{ p.nombre }} — stock {{ p.stockActual | number:'1.0-2' }}@if (p.unidadesPorCaja) { ({{ stockEnCajas(p.stockActual, p.unidadesPorCaja) }}) }</option>
           }
         </select>
       </div>

@@ -26,7 +26,7 @@
 
     <div class="table-responsive">
       <table appTablaTarjetas class="table align-middle">
-        <thead><tr><th style="min-width: 220px;">Producto</th><th style="width: 130px;">Cantidad</th><th style="width: 160px;">Costo unitario</th><th class="text-end">Subtotal</th><th></th></tr></thead>
+        <thead><tr><th style="min-width: 220px;">Producto</th><th style="width: 150px;">Presentación</th><th style="width: 130px;">Cantidad</th><th style="width: 160px;">Costo</th><th class="text-end">Subtotal</th><th></th></tr></thead>
         <tbody>
           @for (r of renglones(); track $index; let i = $index) {
             <tr>
@@ -34,18 +34,33 @@
                 <select class="form-select" [ngModel]="r.productoId" (ngModelChange)="actualizar(i, 'productoId', $event)">
                   <option [ngValue]="null" disabled>Elegí un producto…</option>
                   @for (p of productosDisponibles(); track p.id) {
-                    <option [ngValue]="p.id">{{ p.nombre }} (stock {{ p.stockActual | number:'1.0-2' }})</option>
+                    <option [ngValue]="p.id">{{ textoProducto(p) }}</option>
                   }
                   @if (!productosDisponibles().length) {
                     <option [ngValue]="null" disabled>Este proveedor no tiene productos cargados</option>
                   }
                 </select>
               </td>
-              <td><input type="number" class="form-control" min="0" step="any" [ngModel]="r.cantidad" (ngModelChange)="actualizar(i, 'cantidad', $event)"></td>
+              <td>
+                @if (tieneCaja(r)) {
+                  <select class="form-select form-select-sm" [ngModel]="r.porCaja" (ngModelChange)="cambiarPresentacion(i, $event)">
+                    <option [ngValue]="false">Unidad suelta</option>
+                    <option [ngValue]="true">Caja ×{{ unidadesCaja(r) }}</option>
+                  </select>
+                } @else {
+                  <span class="text-muted small">Unidad suelta</span>
+                }
+              </td>
+              <td>
+                <input type="number" class="form-control" min="0" [step]="r.porCaja ? 1 : 'any'"
+                       [ngModel]="r.cantidad" (ngModelChange)="actualizar(i, 'cantidad', $event)">
+                <div class="form-text">{{ r.porCaja ? 'cajas' : 'unidades' }}</div>
+              </td>
               <td>
                 <div class="input-group"><span class="input-group-text">$</span>
                   <input type="number" class="form-control" min="0" step="any" [ngModel]="r.precioUnitario" (ngModelChange)="actualizar(i, 'precioUnitario', $event)">
                 </div>
+                <div class="form-text">{{ r.porCaja ? 'de la caja completa' : 'por unidad' }}</div>
               </td>
               <td class="monto">{{ (r.cantidad ?? 0) * (r.precioUnitario ?? 0) | currency }}</td>
               <td class="text-end">
@@ -110,7 +125,7 @@
               </td>
               <td><small>
                 @for (d of c.items; track d.productoId; let ultimo = $last) {
-                  {{ d.productoNombre }} ×{{ d.cantidad | number:'1.0-2' }}@if (!ultimo) {, }
+                  {{ d.productoNombre }} ×{{ textoDetalle(d) }}@if (!ultimo) {, }
                 } @empty { <span class="text-muted">—</span> }
               </small></td>
               <td>{{ c.usuarioNombre }}</td>

@@ -25,10 +25,15 @@ public class DetalleVentasEntity {
     @JoinColumn(name="id_producto", nullable = false)
     private ProductoEntity producto;
 
+    // si se vendió por caja, cantidad son cajas; si no, unidades sueltas
     @Column(name="cantidad", nullable = false, precision = 10, scale = 2)
     private BigDecimal cantidad;
 
-    // copia del precio del producto al momento de la venta
+    // cuántas unidades traía la caja vendida (null = se vendió por unidad)
+    @Column(name="unidades_por_caja")
+    private Integer unidadesPorCaja;
+
+    // copia del precio del producto al momento de la venta (por unidad o por caja)
     @Column(name="precio_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
 

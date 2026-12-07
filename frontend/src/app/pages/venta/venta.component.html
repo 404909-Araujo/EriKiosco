@@ -63,6 +63,9 @@
               @if (enCarrito) { <span class="tile__cantidad" aria-label="En la venta">{{ enCarrito | number:'1.0-2' }}</span> }
               <span class="tile__categoria">{{ p.categoria }}</span>
               <span class="tile__nombre">{{ p.nombre }}</span>
+              @if (p.unidadesPorCaja && p.precioCaja != null) {
+                <span class="tile__caja">Caja ×{{ p.unidadesPorCaja }} · {{ p.precioCaja | currency }}</span>
+              }
               <span class="tile__pie">
                 <span class="tile__precio">{{ p.precio | currency }}</span>
                 @if (p.stockActual <= 0) {
@@ -124,13 +127,19 @@
                 @if (r.tipo === 'promo') { <i class="bi bi-tags-fill text-success" title="Promoción"></i> }
                 {{ nombre(r) }}
               </div>
-              <small class="text-muted">{{ precio(r) | currency }} c/u</small>
+              <small class="text-muted">{{ precio(r) | currency }} {{ r.tipo === 'producto' && r.porCaja ? 'por caja' : 'c/u' }}</small>
+              @if (r.tipo === 'producto' && tieneCaja(r)) {
+                <div class="presentacion" role="group" aria-label="Presentación">
+                  <button type="button" [class.presentacion--activa]="!r.porCaja" (click)="cambiarPresentacion(r, false)">Unidad</button>
+                  <button type="button" [class.presentacion--activa]="r.porCaja" (click)="cambiarPresentacion(r, true)">Caja ×{{ unidadesCaja(r) }}</button>
+                </div>
+              }
             </div>
             <div class="cantidad">
               <button type="button" aria-label="Uno menos" (click)="cambiarCantidad(r, r.cantidad - 1)">
                 <i class="bi" [class.bi-dash]="r.cantidad > 1" [class.bi-trash]="r.cantidad <= 1" aria-hidden="true"></i>
               </button>
-              <input type="number" min="0" step="any" aria-label="Cantidad" [ngModel]="r.cantidad" (ngModelChange)="cambiarCantidad(r, +$event)">
+              <input type="number" min="0" [step]="r.tipo === 'producto' && r.porCaja ? 1 : 'any'" aria-label="Cantidad" [ngModel]="r.cantidad" (ngModelChange)="cambiarCantidad(r, +$event)">
               <button type="button" aria-label="Uno más" (click)="cambiarCantidad(r, r.cantidad + 1)"><i class="bi bi-plus" aria-hidden="true"></i></button>
             </div>
             <div class="renglon__total monto">{{ precio(r) * r.cantidad | currency }}</div>

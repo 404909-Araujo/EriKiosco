@@ -6,8 +6,8 @@ import { MetodoPago, Venta } from '../models';
 
 export interface NuevaVenta {
   metodoPago: MetodoPago;
-  /** Productos sueltos. */
-  items: { productoId: number; cantidad: number }[];
+  /** Productos sueltos o cajas cerradas. */
+  items: { productoId: number; cantidad: number; porCaja?: boolean }[];
   /** Promociones completas. */
   promociones: { promocionId: number; cantidad: number }[];
 }

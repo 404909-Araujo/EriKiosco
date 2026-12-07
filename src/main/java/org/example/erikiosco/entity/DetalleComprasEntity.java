@@ -25,10 +25,15 @@ public class DetalleComprasEntity {
     @JoinColumn(name="id_producto", nullable = false)
     private ProductoEntity producto;
 
+    // si se compró por caja, cantidad son cajas; si no, unidades sueltas
     @Column(name="cantidad", nullable = false, precision = 10, scale = 2)
     private BigDecimal cantidad;
 
-    // costo que cobró el proveedor por unidad
+    // cuántas unidades traía la caja comprada (null = se compró por unidad)
+    @Column(name="unidades_por_caja")
+    private Integer unidadesPorCaja;
+
+    // costo que cobró el proveedor por unidad o por caja, según el renglón
     @Column(name="precio_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
 }

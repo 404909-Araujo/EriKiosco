@@ -34,12 +34,17 @@ public class CompraRequestDto {
         @NotNull
         private Long productoId;
 
+        /** Cuántas unidades sueltas, o cuántas cajas si {@link #porCaja} es true. */
         @NotNull
         @Positive
         private BigDecimal cantidad;
 
+        /** Costo de la unidad suelta, o de la caja completa si {@link #porCaja} es true. */
         @NotNull
         @PositiveOrZero
         private BigDecimal precioUnitario;
+
+        /** Si la mercadería llegó en cajas cerradas. */
+        private boolean porCaja;
     }
 }

@@ -1,8 +1,11 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
-import { Compra, FORMAS_PAGO_COMPRA, FormaPagoCompra, Producto, Proveedor, nombreFormaPagoCompra } from '../../core/models';
+import {
+  Compra, Detalle, FORMAS_PAGO_COMPRA, FormaPagoCompra, Producto, Proveedor,
+  nombreFormaPagoCompra, stockEnCajas, textoCantidad,
+} from '../../core/models';
 import { ComprasService } from '../../core/services/compras.service';
 import { ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
@@ -16,6 +19,8 @@ interface RenglonCompra {
   productoId: number | null;
   cantidad: number | null;
   precioUnitario: number | null;
+  /** Si la mercadería llegó en cajas cerradas. */
+  porCaja: boolean;
 }
 
 interface BorradorCompra {
@@ -26,7 +31,7 @@ interface BorradorCompra {
 
 @Component({
   selector: 'app-compras',
-  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
+  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, ConfirmacionComponent],
   templateUrl: './compras.component.html',
 })
 export class ComprasComponent implements OnInit {
@@ -68,7 +73,8 @@ export class ComprasComponent implements OnInit {
   totalNueva = computed(() => this.renglones().reduce((s, r) => s + (r.cantidad ?? 0) * (r.precioUnitario ?? 0), 0));
   totalDia = computed(() => this.compras().reduce((s, c) => s + c.total, 0));
   valida = computed(() => this.proveedorId() != null && this.renglones().length > 0
-    && this.renglones().every(r => r.productoId != null && (r.cantidad ?? 0) > 0 && (r.precioUnitario ?? -1) >= 0));
+    && this.renglones().every(r => r.productoId != null && (r.cantidad ?? 0) > 0 && (r.precioUnitario ?? -1) >= 0
+      && (!r.porCaja || (r.cantidad ?? 0) % 1 === 0)));
 
   /**
    * Productos que se ofrecen en los renglones: los del proveedor elegido.
@@ -146,11 +152,43 @@ export class ComprasComponent implements OnInit {
       if (idx !== i) return x;
       const nuevo = { ...x, [campo]: numero };
       // al elegir el producto se propone su último costo (se puede cambiar)
-      if (campo === 'productoId' && x.precioUnitario === null) {
-        nuevo.precioUnitario = this.productos().find(p => p.id === numero)?.costo ?? null;
+      if (campo === 'productoId') {
+        nuevo.porCaja = false;
+        if (x.precioUnitario === null) {
+          nuevo.precioUnitario = this.productos().find(p => p.id === numero)?.costo ?? null;
+        }
       }
       return nuevo;
     }));
+  }
+
+  /** Pasa el renglón de unidad suelta a caja (o al revés) y pide el costo de esa presentación. */
+  cambiarPresentacion(i: number, porCaja: boolean): void {
+    const renglon = this.renglones()[i];
+    const producto = this.productos().find(p => p.id === renglon?.productoId);
+    if (!producto) return;
+    if (porCaja && (!producto.unidadesPorCaja || producto.unidadesPorCaja < 2 || producto.precioCaja == null)) return;
+    this.renglones.update(rs => rs.map((r, idx) => idx === i
+      ? { ...r, porCaja, precioUnitario: null }
+      : r));
+  }
+
+  tieneCaja(r: RenglonCompra): boolean {
+    const producto = this.productos().find(p => p.id === r.productoId);
+    return !!producto && !!producto.unidadesPorCaja && producto.unidadesPorCaja > 1 && producto.precioCaja != null;
+  }
+
+  unidadesCaja(r: RenglonCompra): number | null {
+    return this.productos().find(p => p.id === r.productoId)?.unidadesPorCaja ?? null;
+  }
+
+  textoProducto(p: Producto): string {
+    const cajas = stockEnCajas(p.stockActual, p.unidadesPorCaja);
+    return `${p.nombre} (stock ${p.stockActual}${cajas ? ' · ' + cajas : ''})`;
+  }
+
+  textoDetalle(d: Detalle): string {
+    return textoCantidad(d);
   }
 
   registrar(): void {
@@ -163,7 +201,9 @@ export class ComprasComponent implements OnInit {
     this.comprasService.registrar({
       proveedorId: this.proveedorId()!,
       formaPago: this.formaPago(),
-      items: this.renglones().map(r => ({ productoId: r.productoId!, cantidad: r.cantidad!, precioUnitario: r.precioUnitario! })),
+      items: this.renglones().map(r => ({
+        productoId: r.productoId!, cantidad: r.cantidad!, precioUnitario: r.precioUnitario!, porCaja: r.porCaja,
+      })),
     }).subscribe({
       next: c => {
         this.aviso.set(`Compra #${c.id} registrada por ${c.total.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' })}. El stock se actualizó`
@@ -203,7 +243,7 @@ export class ComprasComponent implements OnInit {
   }
 
   private renglonVacio(): RenglonCompra {
-    return { productoId: null, cantidad: null, precioUnitario: null };
+    return { productoId: null, cantidad: null, precioUnitario: null, porCaja: false };
   }
 
   private hayAlgo(b: BorradorCompra): boolean {
@@ -217,7 +257,9 @@ export class ComprasComponent implements OnInit {
     if (!borrador) return;
     this.proveedorId.set(borrador.proveedorId ?? null);
     this.formaPago.set(borrador.formaPago ?? 'EFECTIVO_CAJA');
-    this.renglones.set(borrador.renglones?.length ? borrador.renglones : [this.renglonVacio()]);
+    this.renglones.set(borrador.renglones?.length
+      ? borrador.renglones.map(r => ({ ...r, porCaja: r.porCaja === true }))
+      : [this.renglonVacio()]);
     this.aviso.set('Recuperé la compra que estabas cargando.');
   }
 

@@ -28,6 +28,14 @@ export function nombreFormaPagoCompra(f: FormaPagoCompra): string {
   return FORMAS_PAGO_COMPRA.find(x => x.valor === f)?.nombre ?? f;
 }
 
+/** "2 cajas de 12 u." o "3 u." para mostrar un renglón de venta o compra. */
+export function textoCantidad(d: { cantidad: number; unidadesPorCaja?: number | null }): string {
+  if (d.unidadesPorCaja) {
+    return `${d.cantidad} ${d.cantidad === 1 ? 'caja' : 'cajas'} de ${d.unidadesPorCaja} u.`;
+  }
+  return `${d.cantidad} u.`;
+}
+
 export interface LoginResponse {
   token: string;
   tipo: string;
@@ -70,10 +78,24 @@ export interface Producto {
   precio: number;
   /** lo que cuesta reponerlo (último precio de compra); null = sin cargar */
   costo: number | null;
+  /** cuántas unidades trae la caja; null = no se vende por caja */
+  unidadesPorCaja: number | null;
+  /** precio de la caja completa; null si no se vende por caja */
+  precioCaja: number | null;
+  /** código de barras propio de la caja; null si no tiene */
+  codigoBarrasCaja: string | null;
   stockActual: number;
   stockMinimo: number;
   activo: boolean;
   idProveedor: number;
+}
+
+/** "3 cajas + 2 u." para mostrar el stock; vacío si el producto no se vende por caja. */
+export function stockEnCajas(stock: number, unidadesPorCaja: number | null | undefined): string {
+  if (!unidadesPorCaja || unidadesPorCaja < 2) return '';
+  const cajas = Math.floor(stock / unidadesPorCaja);
+  const sueltas = Math.round((stock - cajas * unidadesPorCaja) * 100) / 100;
+  return `${cajas} ${cajas === 1 ? 'caja' : 'cajas'} + ${sueltas} u.`;
 }
 
 export type Redondeo = 'NINGUNO' | 'PESO' | 'DIEZ' | 'CINCUENTA' | 'CIEN';
@@ -138,6 +160,8 @@ export interface Detalle {
   productoId: number;
   productoNombre: string;
   cantidad: number;
+  /** Si se vendió/compró por caja, cuántas unidades traía (null = por unidad). */
+  unidadesPorCaja?: number | null;
   precioUnitario: number;
   subtotal: number;
   /** Solo en ventas: la promoción de la que formó parte el renglón (null si se vendió suelto). */

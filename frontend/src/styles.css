@@ -763,6 +763,13 @@ kbd {
   line-height: 1.25;
 }
 
+.tile__caja {
+  color: var(--ek-tinta-suave);
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
 .tile__pie {
   align-items: center;
   display: flex;
@@ -824,6 +831,23 @@ kbd {
 .renglon__info { flex: 1; min-width: 0; }
 .renglon__nombre { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .renglon__total { font-weight: 700; min-width: 86px; }
+
+.presentacion { display: inline-flex; gap: .15rem; margin-top: .2rem; }
+.presentacion button {
+  background: transparent;
+  border: 1px solid var(--ek-borde);
+  border-radius: .35rem;
+  color: var(--ek-tinta-suave);
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.1;
+  padding: .08rem .38rem;
+}
+.presentacion button.presentacion--activa {
+  background: var(--ek-acento-tenue);
+  border-color: var(--ek-acento);
+  color: var(--ek-acento-oscuro);
+}
 
 .cantidad {
   align-items: center;

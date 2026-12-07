@@ -3,7 +3,7 @@ import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { Caja, METODOS_PAGO, MetodoPago, Producto, Promocion, Venta, nombreMetodo } from '../../core/models';
+import { Caja, METODOS_PAGO, MetodoPago, Producto, Promocion, Venta, nombreMetodo, stockEnCajas } from '../../core/models';
 import { ProductosService } from '../../core/services/productos.service';
 import { PromocionesService } from '../../core/services/promociones.service';
 import { NuevaVenta, VentasService } from '../../core/services/ventas.service';
@@ -15,12 +15,12 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../core/borrad
 
 /** Un renglón del carrito: un producto suelto o una promoción (combo). */
 type Renglon =
-  | { tipo: 'producto'; producto: Producto; cantidad: number }
+  | { tipo: 'producto'; producto: Producto; cantidad: number; porCaja: boolean }
   | { tipo: 'promo'; promo: Promocion; cantidad: number };
 
-/** Lo mínimo que se guarda para reconstruir el carrito: tipo, id y cantidad. */
+/** Lo mínimo que se guarda para reconstruir el carrito: tipo, id, cantidad y presentación. */
 interface BorradorVenta {
-  items: { tipo: 'producto' | 'promo'; id: number; cantidad: number }[];
+  items: { tipo: 'producto' | 'promo'; id: number; cantidad: number; porCaja?: boolean }[];
 }
 
 @Component({
@@ -42,6 +42,7 @@ export class VentaComponent implements OnInit {
 
   readonly metodos = METODOS_PAGO;
   readonly nombreMetodo = nombreMetodo;
+  readonly stockEnCajas = stockEnCajas;
 
   caja = signal<Caja | null | undefined>(undefined); // undefined = cargando
   productos = signal<Producto[]>([]);
@@ -77,7 +78,8 @@ export class VentaComponent implements OnInit {
     return this.productos()
       .filter(p => p.nombre.toLowerCase().includes(texto)
         || p.categoria.toLowerCase().includes(texto)
-        || (p.codigoBarras ?? '').includes(texto))
+        || (p.codigoBarras ?? '').includes(texto)
+        || (p.codigoBarrasCaja ?? '').includes(texto))
       .slice(0, 60);
   });
 
@@ -87,7 +89,11 @@ export class VentaComponent implements OnInit {
   /** Cuántas unidades de cada producto suelto hay en la venta (para marcarlo en la grilla). */
   cantidadesEnCarrito = computed(() => {
     const m = new Map<number, number>();
-    for (const r of this.carrito()) if (r.tipo === 'producto') m.set(r.producto.id, r.cantidad);
+    for (const r of this.carrito()) {
+      if (r.tipo !== 'producto') continue;
+      const unidades = r.porCaja ? (r.producto.unidadesPorCaja ?? 1) : 1;
+      m.set(r.producto.id, (m.get(r.producto.id) ?? 0) + r.cantidad * unidades);
+    }
     return m;
   });
 
@@ -103,7 +109,8 @@ export class VentaComponent implements OnInit {
   });
 
   total = computed(() => this.carrito().reduce((s, r) => s + this.precio(r) * r.cantidad, 0));
-  cantidadItems = computed(() => this.carrito().reduce((s, r) => s + r.cantidad, 0));
+  /** Total de unidades de stock que ocupa la venta (una caja suma sus unidades). */
+  cantidadItems = computed(() => this.carrito().reduce((s, r) => s + r.cantidad * this.unidadesDe(r), 0));
   ahorroPromos = computed(() => this.carrito().reduce((s, r) => s + (r.tipo === 'promo' ? r.promo.ahorro * r.cantidad : 0), 0));
 
   /**
@@ -120,7 +127,7 @@ export class VentaComponent implements OnInit {
     };
     for (const r of this.carrito()) {
       if (r.tipo === 'producto') {
-        sumar(r.producto.id, r.producto.nombre, r.cantidad, r.producto.stockActual);
+        sumar(r.producto.id, r.producto.nombre, r.cantidad * this.unidadesDe(r), r.producto.stockActual);
       } else {
         for (const i of r.promo.items) {
           sumar(i.productoId, i.productoNombre, i.cantidad * r.cantidad, i.stockActual);
@@ -150,6 +157,7 @@ export class VentaComponent implements OnInit {
         tipo: r.tipo,
         id: r.tipo === 'producto' ? r.producto.id : r.promo.id,
         cantidad: r.cantidad,
+        porCaja: r.tipo === 'producto' ? r.porCaja : false,
       }));
       if (!items.length) {
         borrarBorrador(this.claveBorrador);
@@ -174,11 +182,27 @@ export class VentaComponent implements OnInit {
   }
 
   precio(r: Renglon): number {
-    return r.tipo === 'producto' ? r.producto.precio : r.promo.precio;
+    if (r.tipo === 'promo') return r.promo.precio;
+    return r.porCaja ? (r.producto.precioCaja ?? r.producto.precio) : r.producto.precio;
+  }
+
+  /** Cuántas unidades de stock ocupa cada renglón (la caja suma todas sus unidades). */
+  unidadesDe(r: Renglon): number {
+    return r.tipo === 'producto' && r.porCaja ? (r.producto.unidadesPorCaja ?? 1) : 1;
+  }
+
+  /** Si el renglón se puede pasar a caja o a unidad suelta. */
+  tieneCaja(r: Renglon): boolean {
+    return r.tipo === 'producto' && !!r.producto.unidadesPorCaja && r.producto.unidadesPorCaja > 1
+      && r.producto.precioCaja != null;
+  }
+
+  unidadesCaja(r: Renglon): number | null {
+    return r.tipo === 'producto' ? r.producto.unidadesPorCaja : null;
   }
 
   clave(r: Renglon): string {
-    return r.tipo === 'producto' ? `p${r.producto.id}` : `c${r.promo.id}`;
+    return r.tipo === 'producto' ? `p${r.producto.id}${r.porCaja ? 'c' : 'u'}` : `c${r.promo.id}`;
   }
 
   /** "2 × Alfajor + 1 × Gaseosa" */
@@ -197,6 +221,11 @@ export class VentaComponent implements OnInit {
       this.agregar(porCodigo);
       return;
     }
+    const porCodigoCaja = this.productos().find(p => p.codigoBarrasCaja === texto);
+    if (porCodigoCaja) {
+      this.agregar(porCodigoCaja, true);
+      return;
+    }
     const resultados = this.filtrados();
     if (resultados.length === 1 && this.promosFiltradas().length === 0) {
       this.agregar(resultados[0]);
@@ -205,15 +234,16 @@ export class VentaComponent implements OnInit {
     if (/^\d{4,}$/.test(texto)) {
       // puede ser un código que no está en la lista cargada: preguntarle al backend
       this.productosService.porCodigo(texto).subscribe({
-        next: p => this.agregar(p),
+        next: p => this.agregar(p, p.codigoBarrasCaja === texto),
         error: err => { this.error.set(mensajeDeError(err)); this.limpiarBuscador(); },
       });
     }
   }
 
-  agregar(producto: Producto): void {
-    this.sumarAlCarrito(r => r.tipo === 'producto' && r.producto.id === producto.id,
-      { tipo: 'producto', producto, cantidad: 1 });
+  agregar(producto: Producto, porCaja = false): void {
+    if (porCaja && (!producto.unidadesPorCaja || producto.precioCaja == null)) return;
+    this.sumarAlCarrito(r => r.tipo === 'producto' && r.producto.id === producto.id && r.porCaja === porCaja,
+      { tipo: 'producto', producto, cantidad: 1, porCaja });
   }
 
   agregarPromo(promo: Promocion): void {
@@ -222,12 +252,32 @@ export class VentaComponent implements OnInit {
   }
 
   cambiarCantidad(renglon: Renglon, cantidad: number): void {
-    if (renglon.tipo === 'promo') cantidad = Math.floor(cantidad); // las promociones se venden enteras
+    // las promociones y las cajas se venden enteras
+    if (renglon.tipo === 'promo' || renglon.porCaja) cantidad = Math.floor(cantidad);
     if (!(cantidad > 0)) {
       this.quitar(renglon);
       return;
     }
     this.carrito.update(c => c.map(r => r === renglon ? { ...r, cantidad } : r));
+  }
+
+  /** Pasa el renglón de unidad suelta a caja (o al revés), juntándolo si ya había uno igual. */
+  cambiarPresentacion(renglon: Renglon, porCaja: boolean): void {
+    if (renglon.tipo !== 'producto' || renglon.porCaja === porCaja) return;
+    if (porCaja && !this.tieneCaja(renglon)) return;
+    const cantidad = renglon.cantidad;
+    const productoId = renglon.producto.id;
+    this.carrito.update(c => {
+      const sin = c.filter(x => x !== renglon);
+      const i = sin.findIndex(x => x.tipo === 'producto' && x.producto.id === productoId && x.porCaja === porCaja);
+      if (i >= 0) {
+        const copia = [...sin];
+        const existente = copia[i];
+        if (existente.tipo === 'producto') copia[i] = { ...existente, cantidad: existente.cantidad + cantidad };
+        return copia;
+      }
+      return [...sin, { ...renglon, porCaja }];
+    });
   }
 
   quitar(renglon: Renglon): void {
@@ -295,7 +345,7 @@ export class VentaComponent implements OnInit {
     const items: NuevaVenta['items'] = [];
     const promociones: NuevaVenta['promociones'] = [];
     for (const r of this.carrito()) {
-      if (r.tipo === 'producto') items.push({ productoId: r.producto.id, cantidad: r.cantidad });
+      if (r.tipo === 'producto') items.push({ productoId: r.producto.id, cantidad: r.cantidad, porCaja: r.porCaja });
       else promociones.push({ promocionId: r.promo.id, cantidad: r.cantidad });
     }
     this.ventasService.registrar({ metodoPago: this.metodo(), items, promociones }).subscribe({
@@ -375,7 +425,9 @@ export class VentaComponent implements OnInit {
       }
       if (item.tipo === 'producto') {
         const producto = productos.find(p => p.id === item.id);
-        if (producto) renglones.push({ tipo: 'producto', producto, cantidad });
+        const porCaja = !!producto && item.porCaja === true && !!producto.unidadesPorCaja && producto.precioCaja != null;
+        const cant = porCaja ? Math.floor(cantidad) : cantidad;
+        if (producto && cant > 0) renglones.push({ tipo: 'producto', producto, cantidad: cant, porCaja });
         else faltan++;
       } else {
         const promo = promociones.find(p => p.id === item.id);

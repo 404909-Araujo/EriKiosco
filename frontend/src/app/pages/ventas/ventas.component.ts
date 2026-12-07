@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
-import { Venta, nombreMetodo } from '../../core/models';
+import { Venta, nombreMetodo, textoCantidad } from '../../core/models';
 import { VentasService } from '../../core/services/ventas.service';
 import { mensajeDeError } from '../../core/errores';
 import { ConfirmacionComponent } from '../../core/confirmacion.component';
@@ -12,7 +12,7 @@ import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 
 @Component({
   selector: 'app-ventas',
-  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, ConfirmacionComponent],
+  imports: [TablaTarjetasDirective, FormsModule, CurrencyPipe, DatePipe, ConfirmacionComponent],
   templateUrl: './ventas.component.html',
 })
 export class VentasComponent implements OnInit {
@@ -20,6 +20,7 @@ export class VentasComponent implements OnInit {
   auth = inject(AuthService);
   tickets = inject(TicketService);
   readonly nombreMetodo = nombreMetodo;
+  readonly textoCantidad = textoCantidad;
 
   fecha = signal(hoy());
   ventas = signal<Venta[]>([]);

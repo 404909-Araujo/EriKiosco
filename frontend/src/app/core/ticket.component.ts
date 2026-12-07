@@ -1,12 +1,12 @@
 import { Component, computed, input } from '@angular/core';
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ConfiguracionTicket, TicketAImprimir } from './ticket.service';
-import { nombreMetodo } from './models';
+import { Detalle, nombreMetodo, textoCantidad } from './models';
 
 /** Comprobante de una venta para impresora térmica (58 u 80 mm). No es una factura. */
 @Component({
   selector: 'app-ticket',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [CurrencyPipe, DatePipe],
   template: `
     @let t = ticket();
     @let c = config();
@@ -26,7 +26,7 @@ import { nombreMetodo } from './models';
       @for (d of t.venta.items; track $index) {
         <div>{{ d.productoNombre }}@if (d.promocionNombre) { <span> ({{ d.promocionNombre }})</span> }</div>
         <div class="d-flex justify-content-between ps-2">
-          <span>{{ d.cantidad | number:'1.0-2' }} x {{ d.precioUnitario | currency }}</span>
+          <span>{{ cantidad(d) }} x {{ d.precioUnitario | currency }}</span>
           <span>{{ d.subtotal | currency }}</span>
         </div>
       }
@@ -64,4 +64,8 @@ export class TicketComponent {
 
   lineasEncabezado = computed(() => this.config().encabezado.split('\n').map(l => l.trim()).filter(Boolean));
   metodo = computed(() => nombreMetodo(this.ticket().venta.metodoPago));
+
+  cantidad(d: Detalle): string {
+    return textoCantidad(d);
+  }
 }

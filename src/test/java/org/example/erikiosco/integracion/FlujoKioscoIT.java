@@ -630,6 +630,101 @@ class FlujoKioscoIT {
         stockDe(yerbaId, 10.00);
     }
 
+    // ---------- venta y compra por caja ----------
+
+    @Test
+    @Order(96)
+    void ventaYCompraPorCaja_muevenElStockEnUnidades() throws Exception {
+        long cajaId = crear(tokenAdmin, "/productos", """
+                {"nombre":"Alfajor caja x12","categoria":"Golosinas","precio":800,"costo":500,
+                 "unidadesPorCaja":12,"precioCaja":9000,"codigoBarrasCaja":"7791234567890",
+                 "stockActual":24,"stockMinimo":1,"idProveedor":%d}""".formatted(proveedorId));
+
+        mvc.perform(con(tokenAdmin, get("/productos/" + cajaId)))
+                .andExpect(jsonPath("$.unidadesPorCaja").value(12))
+                .andExpect(jsonPath("$.precioCaja").value(9000.00))
+                .andExpect(jsonPath("$.codigoBarrasCaja").value("7791234567890"));
+
+        // una caja tiene que traer al menos 2 unidades
+        mvc.perform(json(con(tokenAdmin, post("/productos")), """
+                        {"nombre":"Caja inválida","categoria":"Golosinas","precio":1,"stockActual":1,"stockMinimo":0,
+                         "unidadesPorCaja":1,"precioCaja":10,"idProveedor":%d}""".formatted(proveedorId)))
+                .andExpect(status().isBadRequest());
+
+        // el código de la caja no puede repetirse
+        mvc.perform(json(con(tokenAdmin, post("/productos")), """
+                        {"nombre":"Otra caja","categoria":"Golosinas","precio":1,"stockActual":1,"stockMinimo":0,
+                         "unidadesPorCaja":6,"precioCaja":10,"codigoBarrasCaja":"7791234567890","idProveedor":%d}"""
+                        .formatted(proveedorId)))
+                .andExpect(status().isConflict());
+
+        mvc.perform(json(con(tokenCajero, post("/caja/abrir")), """
+                        {"montoInicial":0}"""))
+                .andExpect(status().isCreated());
+
+        // vender una caja descuenta sus 12 unidades y cobra el precio de la caja
+        String respuesta = mvc.perform(json(con(tokenCajero, post("/ventas")), """
+                        {"metodoPago":"QR","items":[{"productoId":%d,"cantidad":1,"porCaja":true}]}"""
+                        .formatted(cajaId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(9000.00))
+                .andExpect(jsonPath("$.items[0].cantidad").value(1.00))
+                .andExpect(jsonPath("$.items[0].unidadesPorCaja").value(12))
+                .andExpect(jsonPath("$.items[0].precioUnitario").value(9000.00))
+                .andExpect(jsonPath("$.items[0].subtotal").value(9000.00))
+                .andReturn().getResponse().getContentAsString();
+        long ventaId = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
+        stockDe(cajaId, 12.00);
+
+        // dos unidades sueltas descuentan dos, no una caja
+        mvc.perform(json(con(tokenCajero, post("/ventas")), """
+                        {"metodoPago":"QR","items":[{"productoId":%d,"cantidad":2}]}""".formatted(cajaId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(1600.00));
+        stockDe(cajaId, 10.00);
+
+        // con 10 unidades no alcanza para otra caja
+        mvc.perform(json(con(tokenCajero, post("/ventas")), """
+                        {"metodoPago":"QR","items":[{"productoId":%d,"cantidad":1,"porCaja":true}]}"""
+                        .formatted(cajaId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje", containsString("Stock insuficiente")));
+        stockDe(cajaId, 10.00);
+
+        // anular la venta por caja devuelve las 12 unidades
+        mvc.perform(con(tokenAdmin, patch("/ventas/" + ventaId + "/anular"))).andExpect(status().isOk());
+        stockDe(cajaId, 22.00);
+
+        // comprar 2 cajas suma 24 unidades y deja el costo por unidad (7200 / 12 = 600)
+        String compra = mvc.perform(json(con(tokenCajero, post("/compras")), """
+                        {"proveedorId":%d,"formaPago":"OTRO","items":[
+                          {"productoId":%d,"cantidad":2,"precioUnitario":7200,"porCaja":true}]}"""
+                        .formatted(proveedorId, cajaId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(14400.00))
+                .andExpect(jsonPath("$.items[0].cantidad").value(2.00))
+                .andExpect(jsonPath("$.items[0].unidadesPorCaja").value(12))
+                .andExpect(jsonPath("$.items[0].subtotal").value(14400.00))
+                .andReturn().getResponse().getContentAsString();
+        stockDe(cajaId, 46.00);
+        mvc.perform(con(tokenAdmin, get("/productos/" + cajaId)))
+                .andExpect(jsonPath("$.costo").value(600.00));
+
+        // anular la compra saca del stock las 24 unidades que habían entrado
+        long compraId = ((Number) JsonPath.read(compra, "$.id")).longValue();
+        mvc.perform(con(tokenAdmin, patch("/compras/" + compraId + "/anular"))).andExpect(status().isOk());
+        stockDe(cajaId, 22.00);
+
+        // el código de la caja también encuentra el producto
+        mvc.perform(con(tokenAdmin, get("/productos/codigo/7791234567890")))
+                .andExpect(jsonPath("$.id").value(cajaId));
+
+        mvc.perform(json(con(tokenCajero, post("/caja/cerrar")), """
+                        {"efectivoContado":0}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diferencia").value(0.00));
+    }
+
     // ---------- importación de productos desde planilla ----------
 
     @Test

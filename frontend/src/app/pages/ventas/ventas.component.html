@@ -45,7 +45,7 @@
                           {{ d.productoNombre }}
                           @if (d.promocionNombre) { <span class="badge text-bg-success ms-1"><i class="bi bi-tags-fill"></i> {{ d.promocionNombre }}</span> }
                         </td>
-                        <td class="text-end">{{ d.cantidad | number:'1.0-2' }} × {{ d.precioUnitario | currency }}</td>
+                        <td class="text-end">{{ textoCantidad(d) }} × {{ d.precioUnitario | currency }}</td>
                         <td class="monto">{{ d.subtotal | currency }}</td>
                       </tr>
                     } @empty {

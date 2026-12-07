@@ -113,6 +113,66 @@ class VentasServiceImplTest {
     }
 
     @Test
+    void venderPorCajaDescuentaTodasLasUnidadesYUsaElPrecioDeCaja() {
+        alfajor.setStockActual(new BigDecimal("24"));
+        alfajor.setUnidadesPorCaja(12);
+        alfajor.setPrecioCaja(new BigDecimal("9000.00"));
+
+        VentaRequestDto request = pedido(new BigDecimal("2"));
+        request.getItems().get(0).setPorCaja(true);
+        VentasDto venta = service.create(request, 1L);
+
+        assertValor("0", alfajor.getStockActual()); // 24 - 2 cajas de 12
+        assertValor("18000.00", venta.getTotal());
+        assertValor("2", venta.getItems().get(0).getCantidad());
+        assertEquals(12, venta.getItems().get(0).getUnidadesPorCaja());
+        assertValor("9000.00", venta.getItems().get(0).getPrecioUnitario());
+    }
+
+    @Test
+    void venderPorCajaSinConfigurar_falla() {
+        VentaRequestDto request = pedido(BigDecimal.ONE);
+        request.getItems().get(0).setPorCaja(true);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(request, 1L));
+
+        assertTrue(ex.getMessage().contains("no está configurado"));
+        assertValor("5", alfajor.getStockActual());
+    }
+
+    @Test
+    void venderMediaCaja_falla() {
+        alfajor.setStockActual(new BigDecimal("24"));
+        alfajor.setUnidadesPorCaja(12);
+        alfajor.setPrecioCaja(new BigDecimal("9000.00"));
+
+        VentaRequestDto request = pedido(new BigDecimal("0.5"));
+        request.getItems().get(0).setPorCaja(true);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(request, 1L));
+
+        assertTrue(ex.getMessage().contains("enteras"));
+        assertValor("24", alfajor.getStockActual());
+    }
+
+    @Test
+    void anularVentaPorCajaDevuelveTodasLasUnidades() {
+        alfajor.setStockActual(new BigDecimal("24"));
+        alfajor.setUnidadesPorCaja(12);
+        alfajor.setPrecioCaja(new BigDecimal("9000.00"));
+        VentaRequestDto request = pedido(BigDecimal.ONE);
+        request.getItems().get(0).setPorCaja(true);
+
+        service.create(request, 1L);
+        VentasEntity guardada = capturarVentaGuardada();
+        when(ventasRepository.findById(99L)).thenReturn(Optional.of(guardada));
+
+        service.anular(99L);
+
+        assertValor("24", alfajor.getStockActual());
+    }
+
+    @Test
     void anularVentaYaAnulada_falla() {
         service.create(pedido(BigDecimal.ONE), 1L);
         VentasEntity guardada = capturarVentaGuardada();

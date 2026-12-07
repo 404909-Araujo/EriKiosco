@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Producto, Proveedor, ResultadoImportacion } from '../../core/models';
+import { Producto, Proveedor, ResultadoImportacion, stockEnCajas } from '../../core/models';
 import { ProductoForm, ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
@@ -18,6 +18,8 @@ import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 export class ProductosComponent implements OnInit {
   private productosService = inject(ProductosService);
   private proveedoresService = inject(ProveedoresService);
+
+  readonly stockEnCajas = stockEnCajas;
 
   productos = signal<Producto[]>([]);
   proveedores = signal<Proveedor[]>([]);
@@ -40,6 +42,9 @@ export class ProductosComponent implements OnInit {
     codigoBarras: ['', Validators.maxLength(50)],
     precio: [0, [Validators.required, Validators.min(0)]],
     costo: [null as number | null, Validators.min(0)],
+    unidadesPorCaja: [null as number | null, Validators.min(2)],
+    precioCaja: [null as number | null, Validators.min(0)],
+    codigoBarrasCaja: ['', Validators.maxLength(50)],
     stockActual: [0, [Validators.required, Validators.min(0)]],
     stockMinimo: [0, [Validators.required, Validators.min(0)]],
     idProveedor: [0, [Validators.required, Validators.min(1)]],
@@ -70,13 +75,23 @@ export class ProductosComponent implements OnInit {
   }
 
   nuevo(): void {
-    this.form.reset({ nombre: '', categoria: '', codigoBarras: '', precio: 0, costo: null, stockActual: 0, stockMinimo: 0, idProveedor: 0 });
+    this.form.reset({
+      nombre: '', categoria: '', codigoBarras: '', precio: 0, costo: null,
+      unidadesPorCaja: null, precioCaja: null, codigoBarrasCaja: '',
+      stockActual: 0, stockMinimo: 0, idProveedor: 0,
+    });
     this.errorModal.set('');
     this.editando.set('nuevo');
   }
 
   editar(p: Producto): void {
-    this.form.reset({ ...p, codigoBarras: p.codigoBarras ?? '' });
+    this.form.reset({
+      ...p,
+      codigoBarras: p.codigoBarras ?? '',
+      unidadesPorCaja: p.unidadesPorCaja ?? null,
+      precioCaja: p.precioCaja ?? null,
+      codigoBarrasCaja: p.codigoBarrasCaja ?? '',
+    });
     this.errorModal.set('');
     this.editando.set(p);
   }
@@ -87,7 +102,18 @@ export class ProductosComponent implements OnInit {
       return;
     }
     const valores = this.form.getRawValue();
-    const datos: ProductoForm = { ...valores, codigoBarras: valores.codigoBarras.trim() || null };
+    const unidades = valores.unidadesPorCaja ?? null;
+    if (unidades != null && (unidades < 2 || valores.precioCaja == null || valores.precioCaja <= 0)) {
+      this.errorModal.set('Para vender por caja cargá al menos 2 unidades y el precio de la caja');
+      return;
+    }
+    const datos: ProductoForm = {
+      ...valores,
+      codigoBarras: valores.codigoBarras.trim() || null,
+      unidadesPorCaja: unidades,
+      precioCaja: unidades == null ? null : valores.precioCaja,
+      codigoBarrasCaja: unidades == null ? null : (valores.codigoBarrasCaja.trim() || null),
+    };
     const actual = this.editando();
     const pedido = actual === 'nuevo' || actual === null
       ? this.productosService.crear(datos)

@@ -61,9 +61,15 @@
                 @if (rec !== null) {
                   <br><small [class.text-success]="rec > 0" [class.text-danger]="rec <= 0" title="Recargo sobre el costo">{{ rec > 0 ? "+" : "" }}{{ rec | percent:"1.0-0" }}</small>
                 }
+                @if (p.precioCaja != null && p.unidadesPorCaja) {
+                  <br><small class="text-muted" title="Precio de la caja completa">Caja ×{{ p.unidadesPorCaja }}: {{ p.precioCaja | currency }}</small>
+                }
               </td>
               <td class="monto">
                 {{ p.stockActual | number:'1.0-2' }}
+                @if (p.unidadesPorCaja) {
+                  <br><small class="text-muted">{{ stockEnCajas(p.stockActual, p.unidadesPorCaja) }}</small>
+                }
                 @if (p.activo && p.stockActual <= p.stockMinimo) {
                   <i class="bi bi-exclamation-triangle-fill text-warning" title="Stock en el mínimo o por debajo (mín. {{ p.stockMinimo }})"></i>
                 }
@@ -161,8 +167,36 @@
             </select>
             <div class="invalid-feedback">Elegí un proveedor</div>
           </div>
+          <div class="col-12"><hr class="my-1"></div>
+          <div class="col-12">
+            <div class="fw-semibold">Venta por caja <small class="text-muted fw-normal">(opcional)</small></div>
+            <div class="form-text">
+              Solo si este producto también se vende por caja cerrada. La caja tiene un tamaño fijo:
+              si viene de otro tamaño, cargalo como otro producto.
+            </div>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="unidadesCaja">Unidades por caja</label>
+            <input id="unidadesCaja" type="number" min="2" step="1" class="form-control"
+                   formControlName="unidadesPorCaja" [class.is-invalid]="invalido('unidadesPorCaja')">
+            <div class="invalid-feedback">Mínimo 2 unidades</div>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="precioCaja">Precio de la caja</label>
+            <div class="input-group has-validation">
+              <span class="input-group-text">$</span>
+              <input id="precioCaja" type="number" min="0" step="any" class="form-control"
+                     formControlName="precioCaja" [class.is-invalid]="invalido('precioCaja')">
+              <div class="invalid-feedback">Debe ser 0 o más</div>
+            </div>
+            <div class="form-text">Obligatorio si cargás las unidades.</div>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="codigoCaja">Código de la caja <small class="text-muted">(opcional)</small></label>
+            <input id="codigoCaja" class="form-control font-monospace" formControlName="codigoBarrasCaja">
+          </div>
           <div class="col-sm-6">
-            <label class="form-label" for="stock">Stock actual</label>
+            <label class="form-label" for="stock">Stock actual <small class="text-muted">(en unidades)</small></label>
             <input id="stock" type="number" min="0" step="any" class="form-control" formControlName="stockActual" [class.is-invalid]="invalido('stockActual')">
             <div class="invalid-feedback">Debe ser 0 o más</div>
           </div>

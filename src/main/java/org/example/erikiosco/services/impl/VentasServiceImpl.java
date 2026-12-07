@@ -101,13 +101,7 @@ public class VentasServiceImpl implements VentasService {
 
         BigDecimal total = BigDecimal.ZERO;
         for (VentaRequestDto.ItemVenta item : items) {
-            ProductoEntity producto = productos.get(item.getProductoId());
-            descontarStock(producto, item.getCantidad());
-
-            // el precio sale de la BD, no del cliente, y queda congelado en el detalle
-            BigDecimal subtotal = producto.getPrecio().multiply(item.getCantidad()).setScale(2, RoundingMode.HALF_UP);
-            venta.agregarDetalle(detalle(producto, item.getCantidad(), producto.getPrecio(), subtotal, null));
-            total = total.add(subtotal);
+            total = total.add(venderProducto(venta, productos.get(item.getProductoId()), item));
         }
         for (VentaRequestDto.PromocionVendida pedida : promosPedidas) {
             total = total.add(venderPromocion(venta, promociones.get(pedida.getPromocionId()), pedida.getCantidad(), productos));
@@ -128,7 +122,7 @@ public class VentasServiceImpl implements VentasService {
         for (DetalleVentasEntity detalle : venta.getDetalles()) {
             ProductoEntity producto = productosRepository.findByIdParaActualizarStock(detalle.getProducto().getId())
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + detalle.getProducto().getId()));
-            producto.setStockActual(producto.getStockActual().add(detalle.getCantidad()));
+            producto.setStockActual(producto.getStockActual().add(unidadesDelDetalle(detalle.getCantidad(), detalle.getUnidadesPorCaja())));
         }
         venta.setActivo(false);
         auditoria.registrar("ANULAR_VENTA", "Venta", venta.getId(),
@@ -153,6 +147,41 @@ public class VentasServiceImpl implements VentasService {
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + id)));
         }
         return productos;
+    }
+
+    /** Vende un producto suelto o una caja cerrada y devuelve lo que suma al total. */
+    private BigDecimal venderProducto(VentasEntity venta, ProductoEntity producto, VentaRequestDto.ItemVenta item) {
+        BigDecimal cantidad = item.getCantidad();
+
+        if (!item.isPorCaja()) {
+            descontarStock(producto, cantidad);
+            // el precio sale de la BD, no del cliente, y queda congelado en el detalle
+            BigDecimal subtotal = producto.getPrecio().multiply(cantidad).setScale(2, RoundingMode.HALF_UP);
+            venta.agregarDetalle(detalle(producto, cantidad, producto.getPrecio(), subtotal, null, null));
+            return subtotal;
+        }
+
+        if (producto.getUnidadesPorCaja() == null || producto.getUnidadesPorCaja() < 2) {
+            throw new BusinessException("El producto " + producto.getNombre() + " no está configurado para venderse por caja");
+        }
+        if (producto.getPrecioCaja() == null) {
+            throw new BusinessException("El producto " + producto.getNombre() + " no tiene precio de caja");
+        }
+        if (cantidad.remainder(BigDecimal.ONE).signum() != 0) {
+            throw new BusinessException("Las cajas se venden enteras");
+        }
+
+        BigDecimal unidades = cantidad.multiply(BigDecimal.valueOf(producto.getUnidadesPorCaja()));
+        descontarStock(producto, unidades);
+        BigDecimal subtotal = producto.getPrecioCaja().multiply(cantidad).setScale(2, RoundingMode.HALF_UP);
+        venta.agregarDetalle(detalle(producto, cantidad, producto.getPrecioCaja(), subtotal, null,
+                producto.getUnidadesPorCaja()));
+        return subtotal;
+    }
+
+    /** Las unidades de stock que ocupa un renglón: las cajas se multiplican por su tamaño. */
+    private static BigDecimal unidadesDelDetalle(BigDecimal cantidad, Integer unidadesPorCaja) {
+        return cantidad.multiply(BigDecimal.valueOf(unidadesPorCaja == null ? 1 : unidadesPorCaja));
     }
 
     private void descontarStock(ProductoEntity producto, BigDecimal cantidad) {
@@ -200,7 +229,7 @@ public class VentasServiceImpl implements VentasService {
             repartido = repartido.add(subtotal);
 
             BigDecimal precioUnitario = subtotal.divide(cantidad, 2, RoundingMode.HALF_UP);
-            venta.agregarDetalle(detalle(producto, cantidad, precioUnitario, subtotal, promo));
+            venta.agregarDetalle(detalle(producto, cantidad, precioUnitario, subtotal, promo, null));
         }
         return totalPromo;
     }
@@ -211,10 +240,11 @@ public class VentasServiceImpl implements VentasService {
     }
 
     private static DetalleVentasEntity detalle(ProductoEntity producto, BigDecimal cantidad, BigDecimal precioUnitario,
-                                               BigDecimal subtotal, PromocionEntity promo) {
+                                               BigDecimal subtotal, PromocionEntity promo, Integer unidadesPorCaja) {
         DetalleVentasEntity detalle = new DetalleVentasEntity();
         detalle.setProducto(producto);
         detalle.setCantidad(cantidad.setScale(2, RoundingMode.HALF_UP));
+        detalle.setUnidadesPorCaja(unidadesPorCaja);
         detalle.setPrecioUnitario(precioUnitario);
         detalle.setCostoUnitario(producto.getCosto());
         detalle.setTotal(subtotal);

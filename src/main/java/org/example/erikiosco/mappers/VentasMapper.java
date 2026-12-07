@@ -27,6 +27,7 @@ public class VentasMapper {
         dto.setProductoId(detalle.getProducto().getId());
         dto.setProductoNombre(detalle.getProducto().getNombre());
         dto.setCantidad(detalle.getCantidad());
+        dto.setUnidadesPorCaja(detalle.getUnidadesPorCaja());
         dto.setPrecioUnitario(detalle.getPrecioUnitario());
         dto.setSubtotal(detalle.getTotal());
         if (detalle.getPromocion() != null) {

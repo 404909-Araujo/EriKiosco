@@ -7,6 +7,7 @@ import {
   MotivoAjusteStock,
   Producto,
   nombreMotivoAjuste,
+  stockEnCajas,
 } from '../../core/models';
 import { AjustesStockService } from '../../core/services/ajustes-stock.service';
 import { ProductosService } from '../../core/services/productos.service';
@@ -27,6 +28,7 @@ export class AjustesStockComponent implements OnInit {
 
   readonly motivos = MOTIVOS_AJUSTE_STOCK;
   readonly nombreMotivo = nombreMotivoAjuste;
+  readonly stockEnCajas = stockEnCajas;
 
   productos = signal<Producto[]>([]);
   ajustes = signal<AjusteStock[]>([]);

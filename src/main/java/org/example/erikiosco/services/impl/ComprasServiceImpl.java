@@ -91,17 +91,42 @@ public class ComprasServiceImpl implements ComprasService {
         for (CompraRequestDto.ItemCompra item : request.getItems()) {
             ProductoEntity producto = productosRepository.findByIdParaActualizarStock(item.getProductoId())
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + item.getProductoId()));
-            producto.setStockActual(producto.getStockActual().add(item.getCantidad()));
+
+            BigDecimal cantidad = item.getCantidad().setScale(2, RoundingMode.HALF_UP);
+            BigDecimal precio = item.getPrecioUnitario().setScale(2, RoundingMode.HALF_UP);
+            Integer unidadesPorCaja = null;
+            BigDecimal unidadesStock;
+            BigDecimal costoUnitario;
+
+            if (item.isPorCaja()) {
+                if (producto.getUnidadesPorCaja() == null || producto.getUnidadesPorCaja() < 2) {
+                    throw new BusinessException("El producto " + producto.getNombre()
+                            + " no está configurado para comprarse por caja");
+                }
+                if (cantidad.remainder(BigDecimal.ONE).signum() != 0) {
+                    throw new BusinessException("Las cajas se compran enteras");
+                }
+                unidadesPorCaja = producto.getUnidadesPorCaja();
+                unidadesStock = cantidad.multiply(BigDecimal.valueOf(unidadesPorCaja));
+                // el costo del producto siempre queda por unidad suelta
+                costoUnitario = precio.divide(BigDecimal.valueOf(unidadesPorCaja), 2, RoundingMode.HALF_UP);
+            } else {
+                unidadesStock = cantidad;
+                costoUnitario = precio;
+            }
+
+            producto.setStockActual(producto.getStockActual().add(unidadesStock));
             // el costo del producto pasa a ser lo último que se pagó por él
-            producto.setCosto(item.getPrecioUnitario().setScale(2, RoundingMode.HALF_UP));
+            producto.setCosto(costoUnitario);
 
             DetalleComprasEntity detalle = new DetalleComprasEntity();
             detalle.setProducto(producto);
-            detalle.setCantidad(item.getCantidad().setScale(2, RoundingMode.HALF_UP));
-            detalle.setPrecioUnitario(item.getPrecioUnitario().setScale(2, RoundingMode.HALF_UP));
+            detalle.setCantidad(cantidad);
+            detalle.setUnidadesPorCaja(unidadesPorCaja);
+            detalle.setPrecioUnitario(precio);
             compra.agregarDetalle(detalle);
 
-            total = total.add(item.getPrecioUnitario().multiply(item.getCantidad()).setScale(2, RoundingMode.HALF_UP));
+            total = total.add(precio.multiply(cantidad).setScale(2, RoundingMode.HALF_UP));
         }
         compra.setTotal(total);
         comprasRepository.save(compra);
@@ -125,7 +150,9 @@ public class ComprasServiceImpl implements ComprasService {
         for (DetalleComprasEntity detalle : compra.getDetalles()) {
             ProductoEntity producto = productosRepository.findByIdParaActualizarStock(detalle.getProducto().getId())
                     .orElseThrow(() -> new NotFoundException("No existe el producto " + detalle.getProducto().getId()));
-            BigDecimal nuevoStock = producto.getStockActual().subtract(detalle.getCantidad());
+            BigDecimal unidades = detalle.getCantidad().multiply(
+                    BigDecimal.valueOf(detalle.getUnidadesPorCaja() == null ? 1 : detalle.getUnidadesPorCaja()));
+            BigDecimal nuevoStock = producto.getStockActual().subtract(unidades);
             if (nuevoStock.signum() < 0) {
                 throw new BusinessException("No se puede anular la compra: el stock de "
                         + producto.getNombre() + " quedaría negativo");

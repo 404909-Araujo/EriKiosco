@@ -48,9 +48,11 @@ Sin internet también funciona: el código aparece en la pantalla de Usuarios y 
 En **Vender**:
 1. Buscá el producto escribiendo el nombre (o escaneá el código, si hay lector). Tocá el producto para sumarlo.
 2. Las **promociones** aparecen arriba: se suman igual que un producto.
-3. Elegí cómo paga: efectivo, débito, crédito, transferencia o QR.
-4. Si paga en efectivo, poné **con cuánto paga** y te muestra el vuelto.
-5. **Cobrar.**
+3. Si el producto también se vende por caja, en el carrito podés elegir **Unidad** o **Caja ×N**. Escanear el código
+   de la caja lo suma directamente como caja cerrada. Las cajas se venden enteras.
+4. Elegí cómo paga: efectivo, débito, crédito, transferencia o QR.
+5. Si paga en efectivo, poné **con cuánto paga** y te muestra el vuelto.
+6. **Cobrar.**
 
 Atajos de teclado: **F2** cobrar · **F4** cambiar el método de pago · **F6** "paga con" · **F9** vaciar · **Esc** borrar la búsqueda.
 
@@ -60,8 +62,9 @@ monto y motivo → **Registrar**. Así el cierre de caja da bien.
 
 ### 4. Cuando llega mercadería
 **Compras** → elegí el proveedor → agregá cada producto con la cantidad y lo que costó → **Registrar compra**.
-El stock y el costo se actualizan solos. En **Forma de pago** elegí **Efectivo de la caja** (descuenta la plata de la caja),
-**Transferencia** u **Otro / a cuenta** (no mueven la caja).
+Si llegó en cajas, en **Presentación** elegí **Caja ×N** y cargá la cantidad de cajas y el costo de la caja completa:
+el sistema suma todas las unidades al stock y guarda el costo por unidad suelta. En **Forma de pago** elegí
+**Efectivo de la caja** (descuenta la plata de la caja), **Transferencia** u **Otro / a cuenta** (no mueven la caja).
 
 ### 5. Cerrar la caja
 **Caja** → contá la plata → escribila en **Efectivo contado** → **Cerrar caja**. Te dice si sobra o falta.
@@ -70,6 +73,9 @@ Si te olvidaste de algo, el administrador puede corregir el contado después des
 ## Para la administradora
 
 - **Productos:** agregar, editar, desactivar. Los productos con poco stock tienen un aviso ⚠.
+  Si un producto también se vende por caja, cargá **Unidades por caja** y **Precio de la caja** (opcionalmente el
+  código de barras de la caja). La caja tiene un tamaño fijo: si viene de otro tamaño, es otro producto. El stock se
+  sigue guardando en unidades y la lista muestra cuántas cajas y unidades sueltas hay.
 - **Actualizar precios:** sube (o baja) un porcentaje a todos, a una categoría o a un proveedor. Primero muestra cómo
   quedan y recién se guardan cuando confirmás.
 - **Importar:** cargar muchos productos desde una planilla de Excel (guardada como CSV). Hay una plantilla de ejemplo.

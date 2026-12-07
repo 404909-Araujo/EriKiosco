@@ -50,7 +50,7 @@ y con lo que ya quedó hecho.
 | D4 | Reporte de gastos: compras, otros egresos de caja, salidas y compras por proveedor | ✅ `GET /reportes/gastos` |
 | D5 | Promociones: "Tiene vencimiento" y "Termina al agotarse el stock" | ✅ |
 | D6 | Ajuste de stock sin venta (consumo propio, rotura, vencimiento): descuenta stock, no toca la caja y registra el valor al costo | ✅ `GET/POST /ajustes-stock` |
-| D7 | Venta y compra por caja o por unidad, con stock guardado en unidades | ⏳ |
+| D7 | Venta y compra por caja o por unidad, con stock guardado en unidades | ✅ |
 
 ## Fase C — lo que no se puede resolver desde el código
 

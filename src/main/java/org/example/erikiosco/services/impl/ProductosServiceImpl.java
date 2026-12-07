@@ -59,7 +59,10 @@ public class ProductosServiceImpl implements ProductosService {
     @Override
     @Transactional(readOnly = true)
     public ProductosDto findByCodigoBarras(String codigoBarras) {
-        return productosRepository.findByCodigoBarras(codigoBarras.trim())
+        String codigo = codigoBarras.trim();
+        // el lector puede escanear la unidad suelta o la caja cerrada
+        return productosRepository.findByCodigoBarras(codigo)
+                .or(() -> productosRepository.findByCodigoBarrasCaja(codigo))
                 .map(productosMapper::toDTO)
                 .orElseThrow(() -> new NotFoundException("No hay ningún producto con el código " + codigoBarras));
     }
@@ -95,22 +98,61 @@ public class ProductosServiceImpl implements ProductosService {
         if (cambiaProveedor && !proveedor.getActivo()) {
             throw new BusinessException("El proveedor " + proveedor.getNombre() + " está inactivo");
         }
-        String codigo = dto.getCodigoBarras() == null || dto.getCodigoBarras().isBlank() ? null : dto.getCodigoBarras().trim();
-        if (codigo != null) {
-            productosRepository.findByCodigoBarras(codigo)
-                    .filter(otro -> !otro.getId().equals(p.getId()))
-                    .ifPresent(otro -> {
-                        throw new BusinessException("El código " + codigo + " ya lo tiene el producto " + otro.getNombre());
-                    });
+        String codigo = limpiar(dto.getCodigoBarras());
+        String codigoCaja = limpiar(dto.getCodigoBarrasCaja());
+        Integer unidadesPorCaja = dto.getUnidadesPorCaja();
+
+        if (unidadesPorCaja == null) {
+            if (dto.getPrecioCaja() != null || codigoCaja != null) {
+                throw new BusinessException("Para vender por caja indicá cuántas unidades trae");
+            }
+        } else {
+            if (unidadesPorCaja < 2) {
+                throw new BusinessException("Una caja tiene que traer al menos 2 unidades");
+            }
+            if (dto.getPrecioCaja() == null || dto.getPrecioCaja().signum() <= 0) {
+                throw new BusinessException("Falta el precio de la caja de " + dto.getNombre());
+            }
         }
+        if (codigo != null) {
+            validarCodigoUnico(codigo, p);
+        }
+        if (codigoCaja != null) {
+            if (codigoCaja.equals(codigo)) {
+                throw new BusinessException("El código de la caja no puede ser igual al de la unidad");
+            }
+            validarCodigoUnico(codigoCaja, p);
+        }
+
         p.setNombre(dto.getNombre().trim());
         p.setCategoria(dto.getCategoria().trim());
         p.setCodigoBarras(codigo);
         p.setPrecio(dto.getPrecio().setScale(2, RoundingMode.HALF_UP));
         p.setCosto(dto.getCosto() == null ? null : dto.getCosto().setScale(2, RoundingMode.HALF_UP));
+        p.setUnidadesPorCaja(unidadesPorCaja);
+        p.setPrecioCaja(unidadesPorCaja == null ? null : dto.getPrecioCaja().setScale(2, RoundingMode.HALF_UP));
+        p.setCodigoBarrasCaja(codigoCaja);
         p.setStockActual(dto.getStockActual().setScale(2, RoundingMode.HALF_UP));
         p.setStockMinimo(dto.getStockMinimo().setScale(2, RoundingMode.HALF_UP));
         p.setProveedor(proveedor);
+    }
+
+    /** Un código no puede repetirse, ni como código de unidad ni como código de caja. */
+    private void validarCodigoUnico(String codigo, ProductoEntity actual) {
+        productosRepository.findByCodigoBarras(codigo)
+                .filter(otro -> !otro.getId().equals(actual.getId()))
+                .ifPresent(otro -> {
+                    throw new BusinessException("El código " + codigo + " ya lo tiene el producto " + otro.getNombre());
+                });
+        productosRepository.findByCodigoBarrasCaja(codigo)
+                .filter(otro -> !otro.getId().equals(actual.getId()))
+                .ifPresent(otro -> {
+                    throw new BusinessException("El código " + codigo + " ya lo usa la caja del producto " + otro.getNombre());
+                });
+    }
+
+    private static String limpiar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 
     private ProductoEntity buscarProducto(Long id) {

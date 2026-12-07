@@ -30,6 +30,7 @@ public class ComprasMapper {
         dto.setProductoId(detalle.getProducto().getId());
         dto.setProductoNombre(detalle.getProducto().getNombre());
         dto.setCantidad(detalle.getCantidad());
+        dto.setUnidadesPorCaja(detalle.getUnidadesPorCaja());
         dto.setPrecioUnitario(detalle.getPrecioUnitario());
         dto.setSubtotal(detalle.getPrecioUnitario().multiply(detalle.getCantidad()).setScale(2, RoundingMode.HALF_UP));
         return dto;

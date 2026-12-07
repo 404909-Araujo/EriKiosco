@@ -40,9 +40,16 @@ public class VentaRequestDto {
         @NotNull
         private Long productoId;
 
+        /**
+         * Cuántas unidades sueltas, o cuántas cajas si {@link #porCaja} es true.
+         * Las cajas se venden enteras.
+         */
         @NotNull
         @Positive
         private BigDecimal cantidad;
+
+        /** Si se vende la caja cerrada en vez de la unidad suelta. */
+        private boolean porCaja;
     }
 
     @Data
