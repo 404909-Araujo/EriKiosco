@@ -32,6 +32,28 @@ salida por mes. Para el kiosco alcanza con **2 CPU y 12 GB** y 100 GB de disco.
 
 ---
 
+## Antes de crear la cuenta: la región principal
+
+Cuando Oracle pide la **Home Region** (región principal) hay que elegir bien, porque **no se puede cambiar después**:
+los recursos Always Free solo se pueden crear ahí.
+
+En Sudamérica Oracle tiene São Paulo, Vinhedo, Santiago, Valparaíso y Bogotá. **No hay región en Argentina.**
+
+| Región principal | Para qué |
+|---|---|
+| **Chile Central (Santiago)** — recomendada | La más cercana a Argentina (unos 50 ms) y menos congestionada que São Paulo |
+| Brazil East (São Paulo) | Alternativa válida; muy usada, así que el ARM gratis suele estar sin capacidad |
+| Chile West (Valparaíso) / Brazil Southeast (Vinhedo) | Sirven, pero tienen menos servicios disponibles |
+
+> **No elijas una región de EE.UU. o Europa** solo por capacidad: la latencia pasa a 130–200 ms y la región queda
+> fijada para siempre. Para un kiosco conviene Santiago.
+
+Si al crear la instancia aparece **"Out of host capacity"**, no es un error de la cuenta: es falta temporal de
+máquinas ARM gratis en esa región. Probá, en este orden: **1 OCPU / 6 GB** en vez de 2/12, otro *Availability
+Domain*, y volvé a intentar más tarde (a veces tarda unas horas).
+
+---
+
 ## Paso 1: crear la máquina virtual
 
 1. Entrá a <https://cloud.oracle.com> y hacé login.
