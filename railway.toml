@@ -1,0 +1,16 @@
+# Despliegue en Railway (https://docs.railway.com/reference/config-as-code).
+# La imagen se construye con el Dockerfile de la raíz: Angular y Spring Boot en un solo contenedor.
+# La base PostgreSQL la agrega el proyecto desde el panel; la app la usa por las variables DB_URL,
+# DB_USER y DB_PASSWORD (ver docs/RAILWAY.md).
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# Mismo chequeo que usa el monitoreo: responde 200 solo si el servidor y la base funcionan.
+healthcheckPath = "/estado"
+# El arranque incluye las migraciones de Flyway: 5 minutos es margen de sobra.
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

@@ -13,15 +13,16 @@ COPY frontend/ ./
 RUN npm run build
 
 # 2) Backend (los tests se corren antes, en la máquina de desarrollo: necesitan las bases de datos)
-FROM eclipse-temurin:21-jdk-alpine AS api
+# Se usa la imagen oficial de Maven: ya trae Maven instalado y no depende de que el wrapper
+# pueda descargarlo (en la nube el contenedor arranca sin caché).
+FROM maven:3.9-eclipse-temurin-21-alpine AS api
 WORKDIR /app
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-# (por si el repositorio se clonó en Windows con fines de línea CRLF)
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw -q -B dependency:go-offline
+# Primero solo el pom: así Docker guarda en caché la descarga de dependencias entre compilaciones.
+COPY pom.xml ./
+RUN mvn -q -B dependency:go-offline
 COPY src/ src/
 COPY --from=web /app/frontend/dist/frontend/browser/ frontend/dist/frontend/browser/
-RUN ./mvnw -q -B package -DskipTests && cp target/EriKiosco-*.jar /app/erikiosco.jar
+RUN mvn -q -B package -DskipTests && cp target/EriKiosco-*.jar /app/erikiosco.jar
 
 # 3) Imagen final: solo el runtime de Java y el jar, con un usuario sin privilegios
 FROM eclipse-temurin:21-jre-alpine

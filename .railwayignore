@@ -1,0 +1,13 @@
+# Lo que no se sube cuando se despliega desde la consola (`railway up`).
+# Con "Deploy from GitHub repo" Railway clona el repositorio y usa .dockerignore.
+.git
+.idea
+target
+instalacion
+frontend/node_modules
+frontend/dist
+frontend/.angular
+**/application-local.properties
+despliegue/oracle/.env
+despliegue/oracle/backups
+backup.ps1

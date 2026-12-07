@@ -10,7 +10,7 @@ venta después de un rato sin uso) y que **la base tenga backups**.
 
 | Opción | Costo aprox. | A favor | En contra |
 |---|---|---|---|
-| **Railway** (recomendado) | desde USD 5/mes (plan Hobby, se cobra por uso) | App y PostgreSQL en el mismo lugar, siempre encendido, publica directo desde el `Dockerfile` | Sin plan gratis permanente; si usa más memoria puede pasar un poco de USD 5 |
+| **Railway** (recomendado) | ~USD 10/mes (plan Hobby USD 5 + consumo de la app y la base) | App y PostgreSQL en el mismo lugar, siempre encendido, publica directo desde el `Dockerfile` | Cobra en dólares; el plan gratis se duerme |
 | Render | ~USD 13–14/mes (servicio Starter + Postgres básico) | El más "llave en mano", Postgres administrado | Más caro; el plan gratis se duerme |
 | Fly.io | ~USD 4–6/mes con un Postgres propio | Barato | El Postgres administrado es caro; con uno propio los backups son tuyos |
 | Servidor propio (Hetzner, etc.) + `docker compose` | ~EUR 5–6/mes | El más barato por lo que da | Mantener el servidor (actualizaciones, seguridad, backups) queda a tu cargo |
@@ -20,6 +20,8 @@ Los precios cambian seguido: confirmarlos en la página de cada proveedor antes 
 > **¿Costo $0?** Se puede montar en una máquina Always Free de Oracle Cloud con Docker, PostgreSQL, HTTPS
 > automático y respaldos. Guía completa: [ORACLE.md](ORACLE.md). Requiere administrar el servidor (Linux,
 > actualizaciones, backups), a diferencia de Railway/Render.
+>
+> **Guía detallada de Railway:** [RAILWAY.md](RAILWAY.md) (cuenta, plan, base, respaldos y monitoreo, paso a paso).
 
 ## Pasos (Railway; en otros proveedores es parecido)
 
@@ -30,12 +32,16 @@ Los precios cambian seguido: confirmarlos en la página de cada proveedor antes 
 
    | Variable | Valor |
    |---|---|
-   | `DB_URL` | `jdbc:postgresql://HOST:PUERTO/BASE` (armarla con los datos que muestra la base de Railway; ojo: tiene que empezar con `jdbc:`) |
-   | `DB_USER` / `DB_PASSWORD` | usuario y contraseña de esa base |
-   | `JWT_SECRET` | opcional pero recomendado en la nube (ver abajo): si no se define se genera sola, y al republicar se cierran las sesiones |
+   | `DB_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` |
+   | `DB_USER` | `${{Postgres.PGUSER}}` |
+   | `DB_PASSWORD` | `${{Postgres.PGPASSWORD}}` |
+   | `JWT_SECRET` | recomendado en la nube: si no se define se genera sola y, al republicar, se cierran las sesiones |
+   | `RECUPERACION_CLAVE` | clave maestra para recuperar un ADMIN; sin ella esa vía queda deshabilitada |
    | `ADMIN_NOMBRE` / `ADMIN_CONTRASENA` | opcional; si no están, el primer ADMIN se crea desde la pantalla de entrada |
 
-   `SPRING_PROFILES_ACTIVE=prod` y el puerto (`PORT`) ya vienen resueltos en la imagen.
+   Lo que está entre `${{ }}` es una referencia que Railway completa con los datos de la base (si el servicio de
+   la base se llama distinto de `Postgres`, usá ese nombre). `SPRING_PROFILES_ACTIVE=prod` y el puerto ya vienen
+   resueltos en la imagen.
 5. **Settings → Networking → Generate Domain**: da una dirección `https://algo.up.railway.app` (se puede poner un
    dominio propio después).
 6. Abrir la dirección: si la base está vacía pide **crear el administrador** (usuario y contraseña); si no, entrar
