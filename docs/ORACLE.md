@@ -8,10 +8,20 @@ virtual de Oracle Cloud. Es la alternativa gratis a Railway/Render.
 
 ## Qué necesitás
 
-- Cuenta de Oracle Cloud (pide tarjeta solo para verificar; el plan Always Free no cobra).
+- Cuenta de Oracle Cloud. Para verificar la identidad pide una **tarjeta de crédito** (no sirve una de débito con PIN,
+  virtual, prepaga ni de un solo uso). El plan Always Free no cobra: el cargo de verificación es temporal y se devuelve.
 - 30–60 minutos la primera vez.
 - Un cliente SSH. Windows ya trae uno (PowerShell).
 - Opcional: un dominio gratis de DuckDNS para no depender de la IP.
+
+> **Si la tarjeta se rechaza:** no es un problema del sistema. Oracle aplica su propia política de tarjetas.
+> Probá con una tarjeta de crédito propia o de un familiar con autorización, habilitá en el banco las compras por
+> internet y en el exterior, y verificá que tenga límite disponible. No insistas muchas veces con la misma tarjeta:
+> puede quedar bloqueada. Si sigue fallando, las alternativas son un VPS argentino pagado con Mercado Pago o
+> Railway (ver [PLAN-TRASPASO.md](PLAN-TRASPASO.md)).
+>
+> **No pases la cuenta a "Pay As You Go"** salvo que quieras pagar. Quedate en el plan **Always Free** y usá solo
+> los recursos gratuitos (la instancia ARM y el disco de la guía).
 
 **Qué incluye el plan Always Free:** hasta 4 CPU ARM y 24 GB de RAM en total, 200 GB de disco y 10 TB de
 salida por mes. Para el kiosco alcanza con **2 CPU y 12 GB** y 100 GB de disco.
