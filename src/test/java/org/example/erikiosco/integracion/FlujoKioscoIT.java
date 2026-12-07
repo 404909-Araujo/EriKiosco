@@ -676,6 +676,14 @@ class FlujoKioscoIT {
         long ventaId = ((Number) JsonPath.read(respuesta, "$.id")).longValue();
         stockDe(cajaId, 12.00);
 
+        // el reporte cuenta unidades sueltas, no cajas
+        mvc.perform(con(tokenAdmin, get("/reportes/productos-mas-vendidos")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Alfajor caja x12"))
+                .andExpect(jsonPath("$[0].cantidad").value(12.00))
+                .andExpect(jsonPath("$[0].total").value(9000.00))
+                .andExpect(jsonPath("$[0].ganancia").value(3000.00));
+
         // dos unidades sueltas descuentan dos, no una caja
         mvc.perform(json(con(tokenCajero, post("/ventas")), """
                         {"metodoPago":"QR","items":[{"productoId":%d,"cantidad":2}]}""".formatted(cajaId)))
