@@ -5,10 +5,27 @@ import { Producto, Proveedor, ResultadoImportacion, stockEnCajas } from '../../c
 import { ProductoForm, ProductosService } from '../../core/services/productos.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { mensajeDeError } from '../../core/errores';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../core/borrador';
+import { AuthService } from '../../core/auth.service';
 import { PromocionesComponent } from './promociones.component';
 import { ActualizarPreciosComponent } from './actualizar-precios.component';
 import { ImportarProductosComponent } from './importar-productos.component';
 import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
+
+/** Lo que se guarda del formulario de producto nuevo (mismos campos que el form). */
+type BorradorProducto = {
+  nombre: string;
+  categoria: string;
+  codigoBarras: string;
+  precio: number;
+  costo: number | null;
+  unidadesPorCaja: number | null;
+  precioCaja: number | null;
+  codigoBarrasCaja: string;
+  stockActual: number;
+  stockMinimo: number;
+  idProveedor: number;
+};
 
 @Component({
   selector: 'app-productos',
@@ -18,6 +35,7 @@ import { TablaTarjetasDirective } from '../../core/tabla-tarjetas.directive';
 export class ProductosComponent implements OnInit {
   private productosService = inject(ProductosService);
   private proveedoresService = inject(ProveedoresService);
+  private auth = inject(AuthService);
 
   readonly stockEnCajas = stockEnCajas;
 
@@ -32,6 +50,7 @@ export class ProductosComponent implements OnInit {
   importando = signal(false);
   errorModal = signal('');
   guardando = signal(false);
+  borradorRestaurado = signal(false);
 
   /** null = modal cerrado; 'nuevo' o el producto que se edita. */
   editando = signal<Producto | 'nuevo' | null>(null);
@@ -58,9 +77,17 @@ export class ProductosComponent implements OnInit {
   });
   cantidadStockBajo = computed(() => this.productos().filter(p => p.activo && p.stockActual <= p.stockMinimo).length);
 
+  /** Cada usuario ve su propio borrador de producto nuevo en este equipo. */
+  private get claveBorrador(): string {
+    return `producto-nuevo-${this.auth.usuario()?.id ?? 'anon'}`;
+  }
+
   ngOnInit(): void {
     this.cargar();
     this.proveedoresService.listar().subscribe({ next: p => this.proveedores.set(p), error: e => this.error.set(mensajeDeError(e)) });
+    this.form.valueChanges.subscribe(() => {
+      if (this.editando() === 'nuevo') guardarBorrador(this.claveBorrador, this.form.getRawValue());
+    });
   }
 
   cargar(): void {
@@ -80,11 +107,22 @@ export class ProductosComponent implements OnInit {
       unidadesPorCaja: null, precioCaja: null, codigoBarrasCaja: '',
       stockActual: 0, stockMinimo: 0, idProveedor: 0,
     });
+    const guardado = leerBorrador<BorradorProducto>(this.claveBorrador);
+    if (guardado) this.form.patchValue(guardado);
+    this.borradorRestaurado.set(guardado != null);
     this.errorModal.set('');
     this.editando.set('nuevo');
   }
 
+  /** Cierra el modal; si era un producto nuevo sin guardar, descarta el borrador. */
+  cerrar(): void {
+    if (this.editando() === 'nuevo') borrarBorrador(this.claveBorrador);
+    this.editando.set(null);
+    this.errorModal.set('');
+  }
+
   editar(p: Producto): void {
+    this.borradorRestaurado.set(false);
     this.form.reset({
       ...p,
       codigoBarras: p.codigoBarras ?? '',
@@ -121,7 +159,12 @@ export class ProductosComponent implements OnInit {
 
     this.guardando.set(true);
     pedido.subscribe({
-      next: () => { this.editando.set(null); this.guardando.set(false); this.cargar(); },
+      next: () => {
+        if (actual === 'nuevo') borrarBorrador(this.claveBorrador);
+        this.editando.set(null);
+        this.guardando.set(false);
+        this.cargar();
+      },
       error: err => { this.errorModal.set(mensajeDeError(err)); this.guardando.set(false); },
     });
   }

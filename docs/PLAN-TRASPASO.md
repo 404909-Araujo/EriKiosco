@@ -44,7 +44,7 @@ y con lo que ya quedó hecho.
 
 | # | Qué | Estado |
 |---|---|---|
-| D1 | Borradores de venta y compra por usuario (se recuperan al volver a la pantalla) | ✅ |
+| D1 | Borradores de venta, compra y alta de producto o proveedor por usuario (se recuperan al volver) | ✅ |
 | D2 | Productos de compra filtrados por el proveedor elegido | ✅ |
 | D3 | Forma de pago de la compra: efectivo de la caja (genera egreso), transferencia u otro/a cuenta | ✅ |
 | D4 | Reporte de gastos: compras, otros egresos de caja, salidas y compras por proveedor | ✅ `GET /reportes/gastos` |
